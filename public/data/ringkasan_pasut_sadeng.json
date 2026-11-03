@@ -1,0 +1,310 @@
+{
+  "formzahl": 0.41386894444464772,
+  "rmseRekonstruksiM": 0.11893659832964808,
+  "maeRekonstruksiM": 0.097812710281500445,
+  "biasRekonstruksiM": 7.1813292905404359E-17,
+  "jumlahEvaluasi": 8472,
+  "jumlahObservasi": 8472,
+  "jumlahKosong": 288,
+  "rataRataPrsM": 1.4408682955618515,
+  "maksimumTeramatiM": 2.862,
+  "minimumTeramatiM": 0.076,
+  "statusChartDatum": "Belum terverifikasi",
+  "komponen": [
+    {
+      "nama": "SSA",
+      "amplitudoM": 0.14027080720647311,
+      "faseGreenwichDerajat": 171.03565514038917
+    },
+    {
+      "nama": "MSM",
+      "amplitudoM": 0.0048449044447525678,
+      "faseGreenwichDerajat": 236.08087526742355
+    },
+    {
+      "nama": "MM",
+      "amplitudoM": 0.017430993738386656,
+      "faseGreenwichDerajat": 49.298345096182857
+    },
+    {
+      "nama": "MSF",
+      "amplitudoM": 0.0055408012038092279,
+      "faseGreenwichDerajat": 294.55578388885147
+    },
+    {
+      "nama": "MF",
+      "amplitudoM": 0.00910300334445585,
+      "faseGreenwichDerajat": 321.71058013482929
+    },
+    {
+      "nama": "ALP1",
+      "amplitudoM": 0.0023394522287134294,
+      "faseGreenwichDerajat": 76.925773667492763
+    },
+    {
+      "nama": "2Q1",
+      "amplitudoM": 0.006971876403302487,
+      "faseGreenwichDerajat": 146.9191742299337
+    },
+    {
+      "nama": "SIG1",
+      "amplitudoM": 0.0047044582178761406,
+      "faseGreenwichDerajat": 130.21970879378972
+    },
+    {
+      "nama": "Q1",
+      "amplitudoM": 0.031105189573013389,
+      "faseGreenwichDerajat": 150.48884244468252
+    },
+    {
+      "nama": "RHO1",
+      "amplitudoM": 0.0075852521809560616,
+      "faseGreenwichDerajat": 138.782905969961
+    },
+    {
+      "nama": "O1",
+      "amplitudoM": 0.12824856404118989,
+      "faseGreenwichDerajat": 157.94722293592889
+    },
+    {
+      "nama": "TAU1",
+      "amplitudoM": 0.0023880635760423876,
+      "faseGreenwichDerajat": 171.70290966587436
+    },
+    {
+      "nama": "BET1",
+      "amplitudoM": 0.0012838729682361906,
+      "faseGreenwichDerajat": 276.23029581722756
+    },
+    {
+      "nama": "NO1",
+      "amplitudoM": 0.0094537712337724334,
+      "faseGreenwichDerajat": 113.95821777125076
+    },
+    {
+      "nama": "CHI1",
+      "amplitudoM": 0.0038880583201304064,
+      "faseGreenwichDerajat": 67.82026110118386
+    },
+    {
+      "nama": "P1",
+      "amplitudoM": 0.064153661678137741,
+      "faseGreenwichDerajat": 158.72723947455896
+    },
+    {
+      "nama": "K1",
+      "amplitudoM": 0.2138715827564458,
+      "faseGreenwichDerajat": 164.5157663086857
+    },
+    {
+      "nama": "PHI1",
+      "amplitudoM": 0.0041524932719761718,
+      "faseGreenwichDerajat": 203.48707343359573
+    },
+    {
+      "nama": "THE1",
+      "amplitudoM": 0.0038371641503934057,
+      "faseGreenwichDerajat": 194.87282777213321
+    },
+    {
+      "nama": "J1",
+      "amplitudoM": 0.017642298450599021,
+      "faseGreenwichDerajat": 181.49211604310676
+    },
+    {
+      "nama": "SO1",
+      "amplitudoM": 0.0016119180220384422,
+      "faseGreenwichDerajat": 232.51271651193633
+    },
+    {
+      "nama": "OO1",
+      "amplitudoM": 0.01209069910952283,
+      "faseGreenwichDerajat": 185.75665538107086
+    },
+    {
+      "nama": "UPS1",
+      "amplitudoM": 0.0067665371863747988,
+      "faseGreenwichDerajat": 211.54802383846152
+    },
+    {
+      "nama": "OQ2",
+      "amplitudoM": 0.0041700104930939693,
+      "faseGreenwichDerajat": 302.52476266759817
+    },
+    {
+      "nama": "EPS2",
+      "amplitudoM": 0.0026896082356126613,
+      "faseGreenwichDerajat": 329.44790666189124
+    },
+    {
+      "nama": "2N2",
+      "amplitudoM": 0.012536266311111183,
+      "faseGreenwichDerajat": 330.22753782381483
+    },
+    {
+      "nama": "MU2",
+      "amplitudoM": 0.014986022930901207,
+      "faseGreenwichDerajat": 346.42217919582055
+    },
+    {
+      "nama": "N2",
+      "amplitudoM": 0.10675724043385916,
+      "faseGreenwichDerajat": 5.1618554220459831
+    },
+    {
+      "nama": "NU2",
+      "amplitudoM": 0.019741906552856337,
+      "faseGreenwichDerajat": 2.0095605185847276
+    },
+    {
+      "nama": "M2",
+      "amplitudoM": 0.54098267186659077,
+      "faseGreenwichDerajat": 32.082093842344875
+    },
+    {
+      "nama": "MKS2",
+      "amplitudoM": 0.0032667672184441103,
+      "faseGreenwichDerajat": 92.049236974717715
+    },
+    {
+      "nama": "LDA2",
+      "amplitudoM": 0.0073438993369040742,
+      "faseGreenwichDerajat": 47.153181848590464
+    },
+    {
+      "nama": "L2",
+      "amplitudoM": 0.017409088482368062,
+      "faseGreenwichDerajat": 63.712035538456064
+    },
+    {
+      "nama": "S2",
+      "amplitudoM": 0.28565617453613096,
+      "faseGreenwichDerajat": 90.9066043001838
+    },
+    {
+      "nama": "K2",
+      "amplitudoM": 0.08055161087567024,
+      "faseGreenwichDerajat": 86.606210023855155
+    },
+    {
+      "nama": "MSN2",
+      "amplitudoM": 0.0013485312396997048,
+      "faseGreenwichDerajat": 239.61827569119237
+    },
+    {
+      "nama": "ETA2",
+      "amplitudoM": 0.0038503096121446389,
+      "faseGreenwichDerajat": 125.77784911552084
+    },
+    {
+      "nama": "MO3",
+      "amplitudoM": 0.0018755680013611677,
+      "faseGreenwichDerajat": 339.46890085608447
+    },
+    {
+      "nama": "M3",
+      "amplitudoM": 0.0031962913234970022,
+      "faseGreenwichDerajat": 46.9076609084143
+    },
+    {
+      "nama": "SO3",
+      "amplitudoM": 0.0019900097052679023,
+      "faseGreenwichDerajat": 355.13518604310104
+    },
+    {
+      "nama": "MK3",
+      "amplitudoM": 0.0017012905631392519,
+      "faseGreenwichDerajat": 26.878301055759835
+    },
+    {
+      "nama": "SK3",
+      "amplitudoM": 0.002073080000520755,
+      "faseGreenwichDerajat": 171.39625920781137
+    },
+    {
+      "nama": "MN4",
+      "amplitudoM": 0.000597890973692687,
+      "faseGreenwichDerajat": 292.59479138089574
+    },
+    {
+      "nama": "M4",
+      "amplitudoM": 0.0025897652408053157,
+      "faseGreenwichDerajat": 307.13939455897196
+    },
+    {
+      "nama": "SN4",
+      "amplitudoM": 0.00091105760860563448,
+      "faseGreenwichDerajat": 293.48719694983714
+    },
+    {
+      "nama": "MS4",
+      "amplitudoM": 0.0016441619352738294,
+      "faseGreenwichDerajat": 28.884889808552714
+    },
+    {
+      "nama": "MK4",
+      "amplitudoM": 0.0029344101272447565,
+      "faseGreenwichDerajat": 336.99691150590337
+    },
+    {
+      "nama": "S4",
+      "amplitudoM": 0.0014933385458719482,
+      "faseGreenwichDerajat": 283.33409973165112
+    },
+    {
+      "nama": "SK4",
+      "amplitudoM": 0.0011861235550244278,
+      "faseGreenwichDerajat": 20.910087018332774
+    },
+    {
+      "nama": "2MK5",
+      "amplitudoM": 0.00084077278783746849,
+      "faseGreenwichDerajat": 185.15238071381782
+    },
+    {
+      "nama": "2SK5",
+      "amplitudoM": 0.0012252318378158005,
+      "faseGreenwichDerajat": 292.69325980575422
+    },
+    {
+      "nama": "2MN6",
+      "amplitudoM": 0.00036869889009665018,
+      "faseGreenwichDerajat": 176.62885896912212
+    },
+    {
+      "nama": "M6",
+      "amplitudoM": 0.00060335693577198929,
+      "faseGreenwichDerajat": 180.22965175153661
+    },
+    {
+      "nama": "2MS6",
+      "amplitudoM": 0.0019958018845365496,
+      "faseGreenwichDerajat": 241.36135321974814
+    },
+    {
+      "nama": "2MK6",
+      "amplitudoM": 0.00038383405677936631,
+      "faseGreenwichDerajat": 107.51341412769744
+    },
+    {
+      "nama": "2SM6",
+      "amplitudoM": 0.0016576899544414405,
+      "faseGreenwichDerajat": 322.58881900986762
+    },
+    {
+      "nama": "MSK6",
+      "amplitudoM": 0.0016911469789342042,
+      "faseGreenwichDerajat": 353.25864815127034
+    },
+    {
+      "nama": "3MK7",
+      "amplitudoM": 0.0012703085358217172,
+      "faseGreenwichDerajat": 224.32826684047018
+    },
+    {
+      "nama": "M8",
+      "amplitudoM": 0.0009390117172438984,
+      "faseGreenwichDerajat": 319.72014257547357
+    }
+  ]
+}

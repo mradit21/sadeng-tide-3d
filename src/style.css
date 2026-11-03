@@ -1,0 +1,294 @@
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  font-family: Arial, sans-serif;
+}
+
+#cesiumContainer {
+  position: absolute;
+  inset: 0;
+}
+
+#infoPanel {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  width: min(280px, calc(100vw - 64px));
+  padding: 16px;
+  color: #ffffff;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid #475569;
+  border-radius: 10px;
+  pointer-events: auto;
+}
+
+#infoPanel h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+#infoPanel p {
+  margin: 8px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#infoPanel .status {
+  padding: 8px;
+  color: #fde68a;
+  background: #422006;
+  border-radius: 5px;
+}
+
+#infoPanel label {
+  display: block;
+  margin-top: 14px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+#basemapSelect {
+  width: 100%;
+  padding: 8px;
+  color: white;
+  background: #334155;
+  border: 1px solid #64748b;
+  border-radius: 5px;
+}
+
+#basemapStatus {
+  color: #fde68a;
+}
+#orthoOpacity {
+  width: 100%;
+}
+
+#infoPanel hr {
+  margin: 14px 0;
+  border: 0;
+  border-top: 1px solid #475569;
+}
+
+#infoPanel {
+  box-sizing: border-box;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+
+#infoPanel .ringkasan-pasut {
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  background: #0f172a;
+}
+
+#infoPanel .ringkasan-pasut > hr {
+  display: none;
+}
+
+#infoPanel .ringkasan-pasut h3 {
+  margin: 0 0 10px;
+  color: #67e8f9;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+#infoPanel .ringkasan-pasut dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+#infoPanel .ringkasan-pasut dt,
+#infoPanel .ringkasan-pasut dd {
+  margin: 0;
+  padding: 6px 0;
+  border-bottom: 1px solid #263449;
+}
+
+#infoPanel .ringkasan-pasut dt {
+  padding-right: 10px;
+  color: #b6c5d8;
+}
+
+#infoPanel .ringkasan-pasut dd {
+  color: #f1f5f9;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+#infoPanel .ringkasan-pasut table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#infoPanel .ringkasan-pasut th,
+#infoPanel .ringkasan-pasut td {
+  padding: 6px 4px;
+  border-bottom: 1px solid #263449;
+  text-align: right;
+}
+
+#infoPanel .ringkasan-pasut th {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+#infoPanel .ringkasan-pasut th:first-child,
+#infoPanel .ringkasan-pasut td:first-child {
+  text-align: left;
+}
+
+.sadeng-tools {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #405063;
+  color: #e5eef6;
+}
+
+.sadeng-tools h2,
+.sadeng-tools h3 {
+  margin: 0 0 8px;
+  color: #57d5ee;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sadeng-tools > details {
+  margin-bottom: 8px;
+  border: 1px solid #374759;
+  border-radius: 10px;
+  background: #14202c;
+}
+
+.sadeng-tools summary {
+  padding: 10px 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.sadeng-tools-body {
+  padding: 0 12px 12px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.sadeng-tools-body details {
+  border-top: 1px solid #374759;
+}
+
+.sadeng-tools-body details summary {
+  padding-inline: 0;
+  color: #b5c9da;
+}
+
+.sadeng-tools-body p {
+  margin: 0 0 8px;
+}
+
+.sadeng-tools a {
+  color: #57d5ee;
+}
+
+.sadeng-team {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.sadeng-team li {
+  padding: 4px 0;
+}
+
+.sadeng-team span {
+  display: block;
+  color: #b5c9da;
+  font-variant-numeric: tabular-nums;
+}
+.sadeng-panel-kanan {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  display: grid;
+  gap: 10px;
+  color: #e5eef6;
+}
+
+.sadeng-kartu {
+  padding: 14px;
+  border: 1px solid #374759;
+  border-radius: 12px;
+  background: rgba(13, 22, 33, 0.96);
+}
+
+.sadeng-kartu h2 {
+  margin: 0 0 10px;
+  color: #57d5ee;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sadeng-kartu p {
+  margin: 6px 0;
+}
+
+.sadeng-kartu small {
+  color: #afc2d3;
+}
+
+#sadeng-suhu {
+  font-size: 2rem;
+}
+
+.sadeng-ekstrem {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.sadeng-ekstrem > div {
+  padding: 9px;
+  border-radius: 8px;
+  background: #1b2835;
+}
+
+.sadeng-ekstrem strong {
+  display: block;
+  margin-top: 4px;
+  color: #57d5ee;
+}
+
+#sadeng-pasut-rendah {
+  color: #ffcf67;
+}
+
+.sadeng-status-prs {
+  padding: 8px;
+  border-radius: 8px;
+  background: #493318;
+  color: #ffda87;
+}
