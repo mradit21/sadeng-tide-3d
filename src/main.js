@@ -1076,9 +1076,16 @@ muatPasutSadeng()
     </section>
 
     <section class="sadeng-kartu">
-      <h2>Peringatan sensor pasut</h2>
-      <p class="sadeng-status-prs">Data PRS terkini tidak tersedia</p>
-      <small>Deteksi spike menunggu observasi PRS terbaru.</small>
+      <h2>Status pasut</h2>
+      <div class="sadeng-pil" role="status" aria-live="polite">
+        <span data-lv="0">NORMAL</span>
+        <span data-lv="1">PASANG TINGGI</span>
+        <span data-lv="2">PASANG EKSTREM</span>
+      </div>
+      <p id="sadeng-status-teks" class="sadeng-status-prs" data-lv="0">
+        Menunggu waktu simulasi…
+      </p>
+      <small id="sadeng-status-ambang">Menunggu konstanta T_TIDE…</small>
     </section>
         <section class="sadeng-kartu">
       <h2>Hidrografi · prediksi</h2>
@@ -1110,6 +1117,66 @@ muatPasutSadeng()
     </section>
   </aside>
 `);
+
+// ======================================================
+// STATUS PASUT (indikator prediksi astronomis, bukan peringatan resmi)
+// Ambang dari konstanta T_TIDE: pasang tinggi ≈ MHWS (M2+S2),
+// pasang ekstrem ≈ HHWL (M2+S2+K1+O1), meter relatif MSL.
+// ======================================================
+let ambangPasut = null;
+let masukanStatusPasut = null;
+
+const fmtStatus = v =>
+  v.toLocaleString('id-ID', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+function setAmbangPasut(komponen) {
+  const amp = nama => komponen.find(k => k.nama === nama)?.amplitudoM;
+  const [m2, s2, k1, o1] = ['M2', 'S2', 'K1', 'O1'].map(amp);
+  if (![m2, s2, k1, o1].every(Number.isFinite)) return;
+
+  ambangPasut = { tinggi: m2 + s2, ekstrem: m2 + s2 + k1 + o1 };
+  document.querySelector('#sadeng-status-ambang').textContent =
+    `Pasang tinggi ≥ ${fmtStatus(ambangPasut.tinggi)} m (≈ MHWS); ` +
+    `pasang ekstrem ≥ ${fmtStatus(ambangPasut.ekstrem)} m (≈ HHWL). ` +
+    'Meter relatif MSL, dari konstanta T_TIDE 2014. Hanya prediksi ' +
+    'astronomis: belum memuat surge, gelombang, atau observasi.';
+
+  if (masukanStatusPasut) {
+    perbaruiStatusPasut(masukanStatusPasut.meter);
+  }
+}
+
+function perbaruiStatusPasut(meter) {
+  masukanStatusPasut = { meter };
+  const teks = document.querySelector('#sadeng-status-teks');
+  if (!teks) return;
+
+  if (!ambangPasut) {
+    teks.textContent = 'Menunggu konstanta T_TIDE…';
+    return;
+  }
+
+  let level = 0;
+  if (meter >= ambangPasut.ekstrem) level = 2;
+  else if (meter >= ambangPasut.tinggi) level = 1;
+
+  document.querySelectorAll('.sadeng-pil span').forEach((pil) => {
+    pil.classList.toggle('aktif', Number(pil.dataset.lv) === level);
+  });
+  teks.dataset.lv = String(level);
+
+  const posisi = `${fmtStatus(meter)} m relatif`;
+  if (level === 0) {
+    teks.textContent =
+      `${posisi} · ${fmtStatus(ambangPasut.tinggi - meter)} m di bawah ambang pasang tinggi`;
+  } else if (level === 1) {
+    teks.textContent =
+      `${posisi} · ${fmtStatus(ambangPasut.ekstrem - meter)} m di bawah ambang pasang ekstrem`;
+  } else {
+    teks.textContent =
+      `${posisi} · melampaui ambang pasang ekstrem sebesar ${fmtStatus(meter - ambangPasut.ekstrem)} m`;
+  }
+}
 
 async function perbaruiCuacaSadeng() {
   const suhu = document.querySelector('#sadeng-suhu');
@@ -1223,6 +1290,17 @@ setInterval(perbaruiCuacaSadeng, 15 * 60 * 1000);
     <p class="status" aria-live="polite"></p>
   `;
   document.body.append(bagian);
+
+  const barDock = document.createElement('div');
+  barDock.className = 'dock-bar';
+  barDock.innerHTML =
+    '<span class="dock-grip" title="Seret untuk memindahkan · klik dua kali untuk mengembalikan">' +
+    '⠿ Prediksi Pasut Sadeng</span>' +
+    '<button type="button" class="dock-tutup" aria-label="Sembunyikan grafik">✕</button>';
+  bagian.prepend(barDock);
+  barDock.querySelector('.dock-tutup')
+    .addEventListener('click', () => aturTampilan('grafik', false));
+  aktifkanGeserDock(bagian, barDock);
 
   const form = bagian.querySelector('form');
   const tanggal = form.querySelector('.tanggal');
@@ -1458,6 +1536,7 @@ setInterval(perbaruiPasutHariIni, 60 * 1000);
     function tampilkanWaktu(ms) {
   const meter = elevasiPada(ms);
   const tinggiAirM = tinggiAirElipsoidM(meter);
+  perbaruiStatusPasut(meter);
   const x = posisiX(ms);
 
   penanda.setAttribute('x1', x);
@@ -1856,6 +1935,8 @@ if (bagianHistoris?.parentElement === panel) {
       throw new Error('JSON belum berisi RMSE atau daftar komponen.');
     }
 
+    setAmbangPasut(data.komponen);
+
     const angka = (nilai, desimal = 3) =>
       Number.isFinite(nilai)
         ? nilai.toLocaleString('id-ID', {
@@ -1948,3 +2029,93 @@ async function cekTinggiTerrainSadeng() {
 cekTinggiTerrainSadeng().catch(error => {
   console.error('Gagal membaca tinggi terrain Sadeng:', error);
 });
+
+// ======================================================
+// TOMBOL TAMPILAN: sembunyikan/munculkan panel kiri, grafik, panel kanan
+// ======================================================
+function aturTampilan(nama, tampil) {
+  document.body.classList.toggle(`sembunyi-${nama}`, !tampil);
+  document
+    .querySelector(`#toolbar-tampilan [data-nama="${nama}"]`)
+    ?.setAttribute('aria-pressed', String(tampil));
+  try {
+    localStorage.setItem(`sadeng-tampil-${nama}`, tampil ? '1' : '0');
+  } catch {
+    // penyimpanan tidak tersedia: abaikan
+  }
+}
+
+function aktifkanGeserDock(dock, pegangan) {
+  let awal = null;
+
+  pegangan.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    const r = dock.getBoundingClientRect();
+    awal = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    dock.style.left = `${r.left}px`;
+    dock.style.top = `${r.top}px`;
+    dock.style.bottom = 'auto';
+    dock.style.transform = 'none';
+    pegangan.setPointerCapture(e.pointerId);
+    dock.classList.add('digeser');
+  });
+
+  pegangan.addEventListener('pointermove', (e) => {
+    if (!awal) return;
+    const x = Math.min(Math.max(e.clientX - awal.dx, 80 - dock.offsetWidth), innerWidth - 80);
+    const y = Math.min(Math.max(e.clientY - awal.dy, 0), innerHeight - 40);
+    dock.style.left = `${x}px`;
+    dock.style.top = `${y}px`;
+  });
+
+  const selesai = () => {
+    awal = null;
+    dock.classList.remove('digeser');
+  };
+  pegangan.addEventListener('pointerup', selesai);
+  pegangan.addEventListener('pointercancel', selesai);
+
+  pegangan.addEventListener('dblclick', () => {
+    dock.style.left = '';
+    dock.style.top = '';
+    dock.style.bottom = '';
+    dock.style.transform = '';
+  });
+}
+
+(function pasangToolbarTampilan() {
+  const daftar = [
+    { nama: 'kiri', ikon: '☰', label: 'Panel' },
+    { nama: 'grafik', ikon: '📈', label: 'Grafik' },
+    { nama: 'kanan', ikon: '🌦', label: 'Info' },
+  ];
+
+  const bar = document.createElement('div');
+  bar.id = 'toolbar-tampilan';
+  bar.setAttribute('role', 'toolbar');
+  bar.setAttribute('aria-label', 'Tampilkan atau sembunyikan panel');
+
+  for (const { nama, ikon, label } of daftar) {
+    const tombol = document.createElement('button');
+    tombol.type = 'button';
+    tombol.dataset.nama = nama;
+    tombol.textContent = `${ikon} ${label}`;
+    tombol.setAttribute('aria-pressed', 'true');
+    tombol.addEventListener('click', () => {
+      const tampil = tombol.getAttribute('aria-pressed') !== 'true';
+      aturTampilan(nama, tampil);
+    });
+    bar.append(tombol);
+  }
+  document.body.append(bar);
+
+  for (const { nama } of daftar) {
+    let tersimpan = null;
+    try {
+      tersimpan = localStorage.getItem(`sadeng-tampil-${nama}`);
+    } catch {
+      tersimpan = null;
+    }
+    aturTampilan(nama, tersimpan !== '0');
+  }
+})();
