@@ -7,6 +7,7 @@ import {
   OpenStreetMapImageryProvider,
   ArcGisMapServerImageryProvider,
   Cartesian3,
+  CallbackProperty,
   Color,
   Ion,
   CesiumTerrainProvider,
@@ -14,19 +15,76 @@ import {
   Math as CesiumMath,
   Cartographic,
   sampleTerrainMostDetailed,
+  Primitive,
+  GeometryInstance,
+  PolygonGeometry,
+  PolygonHierarchy,
+  ColorGeometryInstanceAttribute,
+  PerInstanceColorAppearance,
+  GroundPrimitive,
+  GroundPolylinePrimitive,
+  GroundPolylineGeometry,
+  PolylineMaterialAppearance,
+  Material,
+  ClassificationType,
+  HeightReference,
+  VerticalOrigin,
+  LabelStyle,
+  DistanceDisplayCondition,
+  Cartesian2,
 } from 'cesium';
 
 // ======================================================
 // 1. KONFIGURASI
 // ======================================================
+// Acuan awal: N EGM2008 di stasiun Sadeng (110,7980°; −8,1902°); muka laut
+// rata-rata dianggap ≈ geoid. Pengguna dapat mengubahnya lewat panel
+// "Acuan tinggi air" (offset manual, hanya memengaruhi tampilan 3D).
+const TIDE_ZERO_DEFAULT_M = 25.18;
+let tideZeroEllipsoidM = TIDE_ZERO_DEFAULT_M;
 
-const TIDE_ZERO_ELLIPSOID_M = 25.18; // Acuan sementara untuk simulasi
+// Fungsi yang dipanggil ulang saat acuan tinggi berubah.
+const pendengarAcuanTinggi = [];
 
 function tinggiAirElipsoidM(prediksiRelM) {
-  return TIDE_ZERO_ELLIPSOID_M + prediksiRelM;
+  return tideZeroEllipsoidM + prediksiRelM;
 }
 const TERRAIN_ASSET_ID = 6110338;
 const ORTHOPHOTO_ASSET_ID = 6110740;
+
+// Bangunan Overture (footprint dipotong ke area ortofoto). Data tidak memuat
+// tinggi, jadi semua bangunan memakai tinggi asumsi yang sama.
+const BUILDINGS_URL =
+  `${import.meta.env.BASE_URL}data/sadeng_buildings_ortofoto.geojson`;
+const BUILDING_ASSUMED_HEIGHT_M = 5;
+
+// Kontur topografi dari DEMNAS (interval 5 m, indeks tiap 25 m; tinggi di atas
+// geoid EGM2008 ≈ MSL) dan jalan Overture (poligon berlebar asumsi per kelas).
+const CONTOURS_URL =
+  `${import.meta.env.BASE_URL}data/sadeng_kontur.geojson`;
+const ROADS_URL =
+  `${import.meta.env.BASE_URL}data/sadeng_jalan_lebar.geojson`;
+
+// Urutan = urutan gambar: kelompok terakhir berada di atas.
+const ROAD_GROUPS = [
+  { nama: 'setapak', kelas: ['footway', 'path'], warna: '#d9cfb4' },
+  { nama: 'tanah', kelas: ['track'], warna: '#a8855a' },
+  {
+    nama: 'lokal',
+    kelas: ['tertiary', 'residential', 'unclassified', 'service'],
+    warna: '#5b6068',
+  },
+  { nama: 'utama', kelas: ['trunk', 'primary', 'secondary'], warna: '#2f3136' },
+];
+
+// Buang titik penutup cincin GeoJSON (sama dengan titik pertama).
+function tanpaTitikPenutup(cincin) {
+  const awal = cincin[0];
+  const akhir = cincin[cincin.length - 1];
+  const tertutup = awal[0] === akhir[0] && awal[1] === akhir[1];
+
+  return tertutup ? cincin.slice(0, -1) : cincin;
+}
 
 Ion.defaultAccessToken = import.meta.env.VITE_CESIUM_ION_TOKEN;
 
@@ -44,46 +102,71 @@ document.querySelector('#app').innerHTML = `
     <h1>Sadeng Tide 3D</h1>
     <p>Pelabuhan Sadeng, Gunungkidul</p>
 
-    <p class="status">
-      Acuan tinggi belum diverifikasi
-    </p>
+    <p class="status">Acuan tinggi belum diverifikasi</p>
+    <p id="terrainStatus" role="status">Terrain belum dimuat.</p>
 
-    <label for="basemapSelect">Peta dasar</label>
+    <details class="acc" open>
+      <summary>Peta dasar &amp; ortofoto</summary>
+      <div class="acc-body">
+        <label for="basemapSelect">Peta dasar</label>
+        <select id="basemapSelect">
+          <option value="osm">OpenStreetMap</option>
+          <option value="esri">Citra Esri</option>
+        </select>
+        <p id="basemapStatus" role="status"></p>
 
-    <select id="basemapSelect">
-      <option value="osm">OpenStreetMap</option>
-      <option value="esri">Citra Esri</option>
-    </select>
+        <label>
+          <input type="checkbox" id="orthoToggle" disabled>
+          Tampilkan ortofoto
+        </label>
+        <label for="orthoOpacity">Kepekatan ortofoto</label>
+        <input type="range" id="orthoOpacity" min="0" max="1" step="0.05"
+               value="1" disabled>
+        <p id="orthoStatus" role="status"></p>
+      </div>
+    </details>
 
-    <p id="basemapStatus" role="status"></p>
+    <details class="acc">
+      <summary>Objek 3D &amp; kontur</summary>
+      <div class="acc-body">
+        <label>
+          <input type="checkbox" id="buildingsToggle" disabled>
+          Bangunan (Overture)
+        </label>
+        <p id="buildingsStatus" role="status"></p>
 
-    <p id="terrainStatus" role="status">
-      Terrain belum dimuat.
-    </p>
+        <label>
+          <input type="checkbox" id="contourToggle" disabled>
+          Kontur (indeks 25 m)
+        </label>
+        <label>
+          <input type="checkbox" id="contourMinorToggle" disabled>
+          Kontur minor 5 m
+        </label>
+        <p id="contourStatus" role="status"></p>
 
-    <hr>
+        <label>
+          <input type="checkbox" id="roadsToggle" disabled>
+          Jalan
+        </label>
+        <p id="roadsStatus" role="status"></p>
+      </div>
+    </details>
 
-    <label>
-      <input type="checkbox" id="orthoToggle" disabled>
-      Tampilkan ortofoto
-    </label>
-
-    <label for="orthoOpacity">Kepekatan ortofoto</label>
-
-    <input
-      type="range"
-      id="orthoOpacity"
-      min="0"
-      max="1"
-      step="0.05"
-      value="1"
-      disabled
-    >
-
-    <p id="orthoStatus" role="status">
-      Foto udara belum dimuat.
-    </p>
-  </aside>
+    <details class="acc">
+      <summary>Acuan tinggi air</summary>
+      <div class="acc-body">
+        <label for="tinggiNolAir">
+          Tinggi nol prediksi (m, elipsoid WGS 84)
+        </label>
+        <input type="number" id="tinggiNolAir" name="tinggiNolAir"
+               min="0" max="100" step="0.01">
+        <button type="button" id="tinggiNolAirReset">
+          Kembalikan ke acuan awal
+        </button>
+        <p id="tinggiNolAirStatus" role="status"></p>
+      </div>
+    </details>
 `;
 
 // ======================================================
@@ -180,6 +263,11 @@ viewer.entities.add({
 });
 viewer.scene.globe.depthTestAgainstTerrain = true;
 
+// Tinggi air yang sedang ditampilkan (m, elipsoid). Dibaca tiap frame lewat
+// CallbackProperty agar polygon tidak dibangun ulang secara asinkron saat
+// tinggi berubah cepat (mis. ketika animasi diputar).
+let tinggiAirTampilM = tinggiAirElipsoidM(0);
+
 const permukaanAirSadeng = viewer.entities.add({
   name: 'Simulasi pasut Sadeng · acuan tinggi sementara',
   show: false,
@@ -190,7 +278,7 @@ const permukaanAirSadeng = viewer.entities.add({
       110.82467490, -8.15181217, // Timur laut
       110.76816659, -8.15178380, // Barat laut
     ]),
-    height: tinggiAirElipsoidM(0),
+    height: new CallbackProperty(() => tinggiAirTampilM, false),
     material: Color.DEEPSKYBLUE.withAlpha(0.35),
   },
 });
@@ -232,6 +320,8 @@ async function loadTerrain() {
 
     status.textContent =
       'Terrain DEMNAS aktif — acuan tinggi masih sementara.';
+
+    return terrain;
   } catch (error) {
     if (viewer.isDestroyed()) return;
 
@@ -250,6 +340,11 @@ async function loadOrthophoto() {
   const toggle = document.querySelector('#orthoToggle');
   const opacity = document.querySelector('#orthoOpacity');
   const status = document.querySelector('#orthoStatus');
+
+  if (!toggle || !opacity || !status) {
+    console.error('Elemen kontrol ortofoto tidak ditemukan di template.');
+    return;
+  }
 
   status.textContent = 'Memuat foto udara…';
 
@@ -297,11 +392,455 @@ async function loadOrthophoto() {
 }
 
 // ======================================================
+// 8b. MEMUAT BANGUNAN OVERTURE (TINGGI ASUMSI)
+// ======================================================
+
+async function loadBuildings(terrain) {
+  const toggle = document.querySelector('#buildingsToggle');
+  const status = document.querySelector('#buildingsStatus');
+
+  if (!toggle || !status) {
+    console.error('Elemen kontrol bangunan tidak ditemukan di template.');
+    return;
+  }
+
+  if (!terrain) {
+    status.textContent = 'Bangunan tidak dimuat karena terrain belum tersedia.';
+    return;
+  }
+
+  status.textContent = 'Memuat bangunan…';
+
+  try {
+    const respons = await fetch(BUILDINGS_URL);
+
+    if (!respons.ok) {
+      throw new Error(`HTTP ${respons.status}`);
+    }
+
+    const geojson = await respons.json();
+
+    // Buang titik penutup cincin (sama dengan titik pertama).
+    const bukaCincin = cincin => {
+      const awal = cincin[0];
+      const akhir = cincin[cincin.length - 1];
+      const tertutup = awal[0] === akhir[0] && awal[1] === akhir[1];
+
+      return tertutup ? cincin.slice(0, -1) : cincin;
+    };
+
+    // Setiap poligon: cincin luar + lubang. MultiPolygon dipecah.
+    const daftarPoligon = [];
+
+    for (const fitur of geojson.features ?? []) {
+      const geom = fitur.geometry;
+
+      if (!geom) continue;
+
+      const kumpulan =
+        geom.type === 'Polygon' ? [geom.coordinates]
+          : geom.type === 'MultiPolygon' ? geom.coordinates
+            : [];
+
+      for (const [luar, ...lubang] of kumpulan) {
+        const cincinLuar = bukaCincin(luar);
+
+        if (cincinLuar.length < 3) continue;
+
+        daftarPoligon.push({
+          luar: cincinLuar,
+          lubang: lubang.map(bukaCincin).filter(l => l.length >= 3),
+        });
+      }
+    }
+
+    // Tinggi tanah dibaca dari terrain di setiap titik sudut cincin luar.
+    const posisi = daftarPoligon.flatMap(({ luar }) =>
+      luar.map(([bujur, lintang]) => Cartographic.fromDegrees(bujur, lintang)),
+    );
+
+    await sampleTerrainMostDetailed(terrain, posisi);
+
+    if (viewer.isDestroyed()) return;
+
+    const warna = ColorGeometryInstanceAttribute.fromColor(
+      Color.fromCssColorString('#e2e8f0'),
+    );
+    const derajat = cincin => Cartesian3.fromDegreesArray(cincin.flat());
+    const instans = [];
+    let dilewati = 0;
+    let indeks = 0;
+
+    for (const { luar, lubang } of daftarPoligon) {
+      const tinggiTanah = posisi
+        .slice(indeks, indeks + luar.length)
+        .map(titik => titik.height)
+        .filter(Number.isFinite);
+
+      indeks += luar.length;
+
+      if (tinggiTanah.length === 0) {
+        dilewati += 1;
+        continue;
+      }
+
+      // Dasar di titik tanah terendah agar tidak melayang; atap datar.
+      const dasar = Math.min(...tinggiTanah);
+
+      instans.push(new GeometryInstance({
+        geometry: new PolygonGeometry({
+          polygonHierarchy: new PolygonHierarchy(
+            derajat(luar),
+            lubang.map(l => new PolygonHierarchy(derajat(l))),
+          ),
+          height: dasar,
+          extrudedHeight: dasar + BUILDING_ASSUMED_HEIGHT_M,
+          vertexFormat: PerInstanceColorAppearance.VERTEX_FORMAT,
+        }),
+        attributes: { color: warna },
+      }));
+    }
+
+    if (instans.length === 0) {
+      throw new Error('Tidak ada bangunan yang bisa ditampilkan.');
+    }
+
+    const bangunan = viewer.scene.primitives.add(new Primitive({
+      geometryInstances: instans,
+      appearance: new PerInstanceColorAppearance({
+        translucent: false,
+        closed: true,
+      }),
+      show: false,
+    }));
+
+    toggle.checked = false;
+    toggle.disabled = false;
+
+    toggle.addEventListener('change', () => {
+      bangunan.show = toggle.checked;
+    });
+
+    status.textContent =
+      `${instans.length} bangunan siap. Tinggi asumsi ` +
+      `${BUILDING_ASSUMED_HEIGHT_M} m, bukan hasil pengukuran.` +
+      (dilewati > 0 ? ` ${dilewati} dilewati (tinggi tanah tidak tersedia).` : '');
+  } catch (error) {
+    if (viewer.isDestroyed()) return;
+
+    status.textContent =
+      'Bangunan gagal dimuat. Periksa file di public/data.';
+
+    console.error('Gagal memuat bangunan Overture:', error);
+  }
+}
+
+// ======================================================
+// 8c. MEMUAT KONTUR TOPOGRAFI
+// ======================================================
+
+async function loadContours() {
+  const toggleIndeks = document.querySelector('#contourToggle');
+  const toggleMinor = document.querySelector('#contourMinorToggle');
+  const status = document.querySelector('#contourStatus');
+
+  if (!toggleIndeks || !toggleMinor || !status) {
+    console.error('Elemen kontrol kontur tidak ditemukan di template.');
+    return;
+  }
+
+  if (!GroundPolylinePrimitive.isSupported(viewer.scene)) {
+    status.textContent = 'Kontur tidak didukung oleh peramban atau GPU ini.';
+    return;
+  }
+
+  status.textContent = 'Memuat kontur…';
+
+  try {
+    const respons = await fetch(CONTOURS_URL);
+
+    if (!respons.ok) {
+      throw new Error(`HTTP ${respons.status}`);
+    }
+
+    const geojson = await respons.json();
+
+    const buatInstans = (koordinat, lebar) => new GeometryInstance({
+      geometry: new GroundPolylineGeometry({
+        positions: Cartesian3.fromDegreesArray(koordinat.flat()),
+        width: lebar,
+      }),
+    });
+
+    const instansIndeks = [];
+    const instansMinor = [];
+    const kandidatLabel = new Map();
+
+    for (const fitur of geojson.features ?? []) {
+      const geom = fitur.geometry;
+
+      if (geom?.type !== 'LineString' || geom.coordinates.length < 2) continue;
+
+      const { ELEV: elev, indeks } = fitur.properties ?? {};
+
+      if (indeks === 1) {
+        instansIndeks.push(buatInstans(geom.coordinates, 2));
+
+        if (elev > 0) {
+          const daftar = kandidatLabel.get(elev) ?? [];
+
+          daftar.push(geom.coordinates);
+          kandidatLabel.set(elev, daftar);
+        }
+      } else {
+        instansMinor.push(buatInstans(geom.coordinates, 1));
+      }
+    }
+
+    const buatGaris = (instans, warna) => viewer.scene.primitives.add(
+      new GroundPolylinePrimitive({
+        geometryInstances: instans,
+        appearance: new PolylineMaterialAppearance({
+          material: Material.fromType('Color', { color: warna }),
+        }),
+        classificationType: ClassificationType.TERRAIN,
+        show: false,
+      }),
+    );
+
+    const garisIndeks = buatGaris(
+      instansIndeks,
+      Color.fromCssColorString('#f8fafc').withAlpha(0.9),
+    );
+    const garisMinor = buatGaris(
+      instansMinor,
+      Color.fromCssColorString('#e2e8f0').withAlpha(0.4),
+    );
+
+    // Label elevasi: dua garis terpanjang per tingkat kontur indeks.
+    const labelKontur = [];
+
+    for (const [elev, daftar] of kandidatLabel) {
+      daftar.sort((a, b) => b.length - a.length);
+
+      for (const koordinat of daftar.slice(0, 2)) {
+        const [bujur, lintang] = koordinat[Math.floor(koordinat.length / 2)];
+
+        labelKontur.push(viewer.entities.add({
+          show: false,
+          position: Cartesian3.fromDegrees(bujur, lintang),
+          label: {
+            text: `${elev} m`,
+            font: '600 12px sans-serif',
+            style: LabelStyle.FILL_AND_OUTLINE,
+            fillColor: Color.WHITE,
+            outlineColor: Color.BLACK,
+            outlineWidth: 3,
+            verticalOrigin: VerticalOrigin.BOTTOM,
+            pixelOffset: new Cartesian2(0, -4),
+            heightReference: HeightReference.CLAMP_TO_GROUND,
+            distanceDisplayCondition: new DistanceDisplayCondition(0, 6000),
+          },
+        }));
+      }
+    }
+
+    toggleIndeks.checked = false;
+    toggleMinor.checked = false;
+    toggleIndeks.disabled = false;
+    toggleMinor.disabled = false;
+
+    toggleIndeks.addEventListener('change', () => {
+      garisIndeks.show = toggleIndeks.checked;
+      labelKontur.forEach(entitas => {
+        entitas.show = toggleIndeks.checked;
+      });
+    });
+
+    toggleMinor.addEventListener('change', () => {
+      garisMinor.show = toggleMinor.checked;
+    });
+
+    status.textContent =
+      `${instansIndeks.length} kontur indeks (25 m) dan ` +
+      `${instansMinor.length} kontur minor (5 m). Tinggi di atas geoid ` +
+      '(≈ MSL). Aktivasi pertama bisa memerlukan beberapa detik.';
+  } catch (error) {
+    if (viewer.isDestroyed()) return;
+
+    status.textContent = 'Kontur gagal dimuat. Periksa file di public/data.';
+
+    console.error('Gagal memuat kontur:', error);
+  }
+}
+
+// ======================================================
+// 8d. MEMUAT JALAN (POLIGON BERLEBAR)
+// ======================================================
+
+async function loadRoads() {
+  const toggle = document.querySelector('#roadsToggle');
+  const status = document.querySelector('#roadsStatus');
+
+  if (!toggle || !status) {
+    console.error('Elemen kontrol jalan tidak ditemukan di template.');
+    return;
+  }
+
+  if (!GroundPrimitive.isSupported(viewer.scene)) {
+    status.textContent = 'Jalan tidak didukung oleh peramban atau GPU ini.';
+    return;
+  }
+
+  status.textContent = 'Memuat jalan…';
+
+  try {
+    const respons = await fetch(ROADS_URL);
+
+    if (!respons.ok) {
+      throw new Error(`HTTP ${respons.status}`);
+    }
+
+    const geojson = await respons.json();
+
+    const grupDariKelas = new Map(
+      ROAD_GROUPS.flatMap(grup => grup.kelas.map(kelas => [kelas, grup])),
+    );
+    const grupCadangan = ROAD_GROUPS.find(grup => grup.nama === 'lokal');
+    const instansPerGrup = new Map(ROAD_GROUPS.map(grup => [grup.nama, []]));
+    const derajat = cincin => Cartesian3.fromDegreesArray(cincin.flat());
+    let jumlah = 0;
+
+    for (const fitur of geojson.features ?? []) {
+      const geom = fitur.geometry;
+
+      if (!geom) continue;
+
+      const grup = grupDariKelas.get(fitur.properties?.class) ?? grupCadangan;
+      const kumpulan =
+        geom.type === 'Polygon' ? [geom.coordinates]
+          : geom.type === 'MultiPolygon' ? geom.coordinates
+            : [];
+
+      for (const [luar, ...lubang] of kumpulan) {
+        const cincinLuar = tanpaTitikPenutup(luar);
+
+        if (cincinLuar.length < 3) continue;
+
+        instansPerGrup.get(grup.nama).push(new GeometryInstance({
+          geometry: new PolygonGeometry({
+            polygonHierarchy: new PolygonHierarchy(
+              derajat(cincinLuar),
+              lubang
+                .map(tanpaTitikPenutup)
+                .filter(l => l.length >= 3)
+                .map(l => new PolygonHierarchy(derajat(l))),
+            ),
+            vertexFormat: PerInstanceColorAppearance.VERTEX_FORMAT,
+          }),
+          attributes: {
+            color: ColorGeometryInstanceAttribute.fromColor(
+              Color.fromCssColorString(grup.warna),
+            ),
+          },
+        }));
+        jumlah += 1;
+      }
+    }
+
+    if (jumlah === 0) {
+      throw new Error('Tidak ada poligon jalan yang bisa ditampilkan.');
+    }
+
+    // Satu primitive per kelompok, ditambahkan sesuai urutan ROAD_GROUPS.
+    const primitifJalan = ROAD_GROUPS
+      .filter(grup => instansPerGrup.get(grup.nama).length > 0)
+      .map(grup => viewer.scene.primitives.add(new GroundPrimitive({
+        geometryInstances: instansPerGrup.get(grup.nama),
+        appearance: new PerInstanceColorAppearance({
+          flat: true,
+          translucent: false,
+        }),
+        classificationType: ClassificationType.TERRAIN,
+        show: false,
+      })));
+
+    toggle.checked = false;
+    toggle.disabled = false;
+
+    toggle.addEventListener('change', () => {
+      primitifJalan.forEach(primitif => {
+        primitif.show = toggle.checked;
+      });
+    });
+
+    status.textContent =
+      `${jumlah} poligon jalan. Lebar per kelas adalah asumsi ` +
+      '(dikalibrasi dari ortofoto), bukan lebar terukur.';
+  } catch (error) {
+    if (viewer.isDestroyed()) return;
+
+    status.textContent = 'Jalan gagal dimuat. Periksa file di public/data.';
+
+    console.error('Gagal memuat jalan:', error);
+  }
+}
+
+// ======================================================
 // 9. MENJALANKAN PEMUATAN DATA
 // ======================================================
 
-loadTerrain();
+loadTerrain().then(terrain => loadBuildings(terrain));
 loadOrthophoto();
+loadContours();
+loadRoads();
+
+// ======================================================
+// 9b. PENGATURAN ACUAN TINGGI AIR (OFFSET MANUAL)
+// ======================================================
+
+const inputTinggiNol = document.querySelector('#tinggiNolAir');
+const tombolResetNol = document.querySelector('#tinggiNolAirReset');
+const statusTinggiNol = document.querySelector('#tinggiNolAirStatus');
+
+const formatSelisihM = new Intl.NumberFormat('id-ID', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  signDisplay: 'exceptZero',
+});
+
+function perbaruiStatusTinggiNol() {
+  const selisih = tideZeroEllipsoidM - TIDE_ZERO_DEFAULT_M;
+
+  statusTinggiNol.textContent = Math.abs(selisih) < 0.0005
+    ? 'Acuan awal: undulasi EGM2008 di stasiun Sadeng (25,18 m).'
+    : `Offset manual aktif (${formatSelisihM.format(selisih)} m dari acuan awal). ` +
+      'Hanya mengubah tampilan 3D, bukan koreksi datum.';
+}
+
+function terapkanTinggiNol(nilai) {
+  if (!Number.isFinite(nilai)) {
+    // Isian kosong atau tidak valid: kembalikan nilai valid terakhir.
+    inputTinggiNol.value = tideZeroEllipsoidM;
+    return;
+  }
+
+  tideZeroEllipsoidM = Number(Math.min(100, Math.max(0, nilai)).toFixed(3));
+  inputTinggiNol.value = tideZeroEllipsoidM;
+  perbaruiStatusTinggiNol();
+  pendengarAcuanTinggi.forEach(fungsi => fungsi());
+}
+
+inputTinggiNol.value = tideZeroEllipsoidM;
+perbaruiStatusTinggiNol();
+
+inputTinggiNol.addEventListener('change', () => {
+  terapkanTinggiNol(inputTinggiNol.valueAsNumber);
+});
+
+tombolResetNol.addEventListener('click', () => {
+  terapkanTinggiNol(TIDE_ZERO_DEFAULT_M);
+});
 
 // ======================================================
 // 10. PEMBERSIHAN SAAT VITE MEMUAT ULANG KODE
@@ -366,8 +905,9 @@ async function muatPasutSadeng() {
 const panelPasut = document.querySelector('#infoPanel');
 const bagianPasut = document.createElement('section');
 bagianPasut.innerHTML = `
-  <hr>
-  <h3>Pasut Historis Sadeng · 2014</h3>
+  <details class="acc">
+  <summary>Pasut historis 2014</summary>
+  <div class="acc-body">
 
 <form id="filter-pasut">
   <label>
@@ -388,6 +928,8 @@ bagianPasut.innerHTML = `
   <svg id="grafik-pasut" viewBox="0 0 340 130" width="100%"
        role="img" aria-label="Grafik elevasi pasut Sadeng dalam meter">
   </svg>
+  </div>
+  </details>
 `;
 panelPasut.append(bagianPasut);
 
@@ -538,6 +1080,34 @@ muatPasutSadeng()
       <p class="sadeng-status-prs">Data PRS terkini tidak tersedia</p>
       <small>Deteksi spike menunggu observasi PRS terbaru.</small>
     </section>
+        <section class="sadeng-kartu">
+      <h2>Hidrografi · prediksi</h2>
+      <p>
+        <small>MSL (nol prediksi)</small>
+        <strong id="sadeng-hidro-msl">—</strong>
+      </p>
+      <div class="sadeng-ekstrem">
+        <div>
+          <small>▲ Tertinggi prediksi</small>
+          <strong id="sadeng-hidro-tinggi">—</strong>
+          <small id="sadeng-hidro-tinggi-detail"></small>
+        </div>
+        <div>
+          <small>▼ Terendah prediksi</small>
+          <strong id="sadeng-hidro-rendah">—</strong>
+          <small id="sadeng-hidro-rendah-detail"></small>
+        </div>
+      </div>
+      <p>
+        <small>Chart Datum Sadeng</small>
+        <strong>Belum terverifikasi</strong>
+      </p>
+      <small>
+        Ekstrem dari prediksi harmonik <span id="sadeng-hidro-periode"></span>
+           (sampel 10 menit), bukan HAT/LAT 18,6 tahun. Elevasi elipsoid
+        memakai <span id="sadeng-hidro-acuan"></span>.
+      </small>
+    </section>
   </aside>
 `);
 
@@ -591,58 +1161,68 @@ setInterval(perbaruiCuacaSadeng, 15 * 60 * 1000);
   }
 
   const bagian = document.createElement('section');
+   bagian.className = 'sadeng-dock';
+  bagian.setAttribute('aria-label', 'Kontrol waktu pasut');
   bagian.innerHTML = `
-    <hr>
-    <h3>Prediksi Pasut Sadeng</h3>
-    <p>Prediksi harmonik berbasis data 2014.
-       Belum divalidasi dengan pengamatan terkini.</p>
+    <div class="sadeng-dock-kepala">
+      <h3>Prediksi Pasut Sadeng</h3>
 
-    <form>
-      <label>
-        Tanggal acuan (WIB)
-        <input class="tanggal" type="date" required>
-      </label>
-      <label>
-        Rentang grafik
-        <select>
-          <option value="harian">Harian</option>
-          <option value="belakang">7 hari ke belakang</option>
-          <option value="depan">7 hari ke depan</option>
-        </select>
-      </label>
-      <button type="submit" disabled>Tampilkan</button>
-    </form>
+      <form class="sadeng-dock-filter">
+        <label>
+          Tanggal acuan (WIB)
+          <input class="tanggal" id="prediksi-tanggal" name="prediksi-tanggal"
+                 type="date" required>
+        </label>
+        <label>
+          Rentang grafik
+          <select id="prediksi-rentang" name="prediksi-rentang">
+            <option value="harian">Harian</option>
+            <option value="belakang">7 hari ke belakang</option>
+            <option value="depan">7 hari ke depan</option>
+          </select>
+        </label>
+        <button type="submit" disabled>Tampilkan</button>
+      </form>
+    </div>
 
     <p class="rentang" aria-live="polite">Memuat CSV prediksi…</p>
-<label>
-  <input class="centang-nol-prediksi" type="checkbox" checked>
-  Garis 0 m relatif
-</label>
-    <svg viewBox="0 0 340 140" width="100%" role="img"
+
+    <svg viewBox="0 0 700 140" role="img"
          aria-label="Grafik prediksi elevasi relatif Sadeng">
-      <path d="M45 12 V110 H330" fill="none" stroke="#94a3b8"/>
-      <text class="atas" x="2" y="17" fill="white" font-size="9"></text>
-      <text class="bawah" x="2" y="112" fill="white" font-size="9"></text>
+      <path d="M45 12 V110 H690" fill="none" stroke="#94a3b8"/>
+      <text class="atas" x="2" y="17" fill="white" font-size="10"></text>
+      <text class="bawah" x="2" y="112" fill="white" font-size="10"></text>
       <text class="awal" x="45" y="128" fill="white" font-size="10"></text>
-      <text class="akhir" x="330" y="128" text-anchor="end"
+      <text class="akhir" x="690" y="128" text-anchor="end"
             fill="white" font-size="10"></text>
-      <line class="garis-nol-prediksi" x1="45" x2="330"
-      stroke="#34d399" stroke-dasharray="4 3" visibility="hidden"/>
-            <path class="kurva" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+      <line class="garis-nol-prediksi" x1="45" x2="690"
+            stroke="#34d399" stroke-dasharray="4 3" visibility="hidden"/>
+      <path class="kurva" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
       <line class="penanda" y1="12" y2="110" stroke="#fbbf24" visibility="hidden"/>
       <circle class="titik" r="3" fill="#fbbf24" visibility="hidden"/>
     </svg>
 
+    <div class="sadeng-dock-kontrol">
+      <button class="putar" type="button" disabled aria-pressed="false">▶ Putar</button>
+      <select class="kecepatan" aria-label="Kecepatan putar" disabled>
+        <option value="3600000" selected>1 jam/dtk</option>
+        <option value="10800000">3 jam/dtk</option>
+        <option value="21600000">6 jam/dtk</option>
+      </select>
+      <button class="sekarang" type="button" disabled>Sekarang</button>
+      <input class="slider" id="prediksi-slider" name="prediksi-slider"
+             type="range" min="0" step="1" value="0" disabled
+             aria-label="Pilih waktu (WIB)">
+      <button class="bergulir" type="button" disabled>7 hari dari sekarang</button>
+    </div>
+
     <label>
-      Pilih waktu (WIB)
-      <input class="slider" type="range" min="0" step="1"
-             value="0" style="width:100%" disabled>
+      <input class="centang-nol-prediksi" type="checkbox" checked>
+      Garis 0 m relatif
     </label>
-    <button class="sekarang" type="button" disabled>Sekarang</button>
-    <button class="bergulir" type="button" disabled>7 hari dari sekarang</button>
     <p class="status" aria-live="polite"></p>
   `;
-  panel.append(bagian);
+  document.body.append(bagian);
 
   const form = bagian.querySelector('form');
   const tanggal = form.querySelector('.tanggal');
@@ -651,6 +1231,8 @@ setInterval(perbaruiCuacaSadeng, 15 * 60 * 1000);
   const slider = bagian.querySelector('.slider');
   const tombolSekarang = bagian.querySelector('.sekarang');
   const tombolBergulir = bagian.querySelector('.bergulir');
+  const tombolPutar = bagian.querySelector('.putar');
+  const kecepatan = bagian.querySelector('.kecepatan');
   const info = bagian.querySelector('.rentang');
   const status = bagian.querySelector('.status');
   const kurva = bagian.querySelector('.kurva');
@@ -737,6 +1319,48 @@ const formatTinggiPasut = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 3,
 });
 
+const formatTahunWIB = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta',
+  year: 'numeric',
+});
+
+function isiKartuHidrografi() {
+  let tertinggi = data[0];
+  let terendah = data[0];
+
+  for (const sampel of data) {
+    if (sampel.elevasiM > tertinggi.elevasiM) tertinggi = sampel;
+    if (sampel.elevasiM < terendah.elevasiM) terendah = sampel;
+  }
+
+  // Titik terakhir CSV jatuh tepat pada 00.00 WIB tahun berikutnya,
+  // sehingga dikurangi 1 ms agar tahun akhir tidak maju.
+  const periode =
+    `${formatTahunWIB.format(awalCSV)}–${formatTahunWIB.format(akhirCSV - 1)}`;
+
+  const elipsoid = relM =>
+    `${formatTinggiPasut.format(tinggiAirElipsoidM(relM))} m elipsoid`;
+  const waktu = sampel =>
+    `${formatHariWIB.format(sampel.waktuMs)} · ` +
+    `${formatJamWIB.format(sampel.waktuMs)} WIB`;
+  const isi = (selektor, teks) => {
+    document.querySelector(selektor).textContent = teks;
+  };
+
+  isi('#sadeng-hidro-periode', periode);
+    isi('#sadeng-hidro-acuan',
+    `${tideZeroEllipsoidM === TIDE_ZERO_DEFAULT_M ? 'acuan awal' : 'offset manual'} ` +
+    `${formatTinggiPasut.format(tideZeroEllipsoidM)} m`);
+  isi('#sadeng-hidro-msl', `0,000 m relatif · ${elipsoid(0)}`);
+  isi('#sadeng-hidro-tinggi', `${formatTinggiPasut.format(tertinggi.elevasiM)} m`);
+  isi('#sadeng-hidro-tinggi-detail',
+    `${elipsoid(tertinggi.elevasiM)} · ${waktu(tertinggi)}`);
+  isi('#sadeng-hidro-rendah', `${formatTinggiPasut.format(terendah.elevasiM)} m`);
+  isi('#sadeng-hidro-rendah-detail',
+    `${elipsoid(terendah.elevasiM)} · ${waktu(terendah)}`);
+}
+
+isiKartuHidrografi();
 const satuHariMs = 24 * 60 * 60 * 1000;
 const offsetWibMs = 7 * 60 * 60 * 1000;
 let hariPasutTerakhir;
@@ -797,6 +1421,9 @@ setInterval(perbaruiPasutHariIni, 60 * 1000);
     let maksimum;
     let timer = null;
     let modeOtomatis = null;
+    let animasiId = null;
+    let terakhirTs = null;
+    let waktuPutar = 0;
 
     // Cari sampel pertama pada atau setelah waktu yang diminta.
     function indeksPada(ms) {
@@ -823,7 +1450,7 @@ setInterval(perbaruiPasutHariIni, 60 * 1000);
     }
 
     const posisiX = ms =>
-      45 + 285 * (ms - awalGrafik) / (akhirGrafik - awalGrafik);
+      45 + 645 * (ms - awalGrafik) / (akhirGrafik - awalGrafik);
 
     const posisiY = meter =>
       110 - 98 * (meter - minimum) / (maksimum - minimum);
@@ -845,9 +1472,10 @@ setInterval(perbaruiPasutHariIni, 60 * 1000);
 
   status.textContent =
     `${formatWaktu.format(ms)} WIB · ${meter.toFixed(3)} m relatif · ` +
-    `Tinggi simulasi: ${tinggiAirM.toFixed(3)} m (elipsoid, acuan sementara)`;
+       `Tinggi simulasi: ${tinggiAirM.toFixed(3)} m (elipsoid, ` +
+    `${tideZeroEllipsoidM === TIDE_ZERO_DEFAULT_M ? 'acuan sementara' : 'offset manual'})`;
 
-  permukaanAirSadeng.polygon.height = tinggiAirM;
+  tinggiAirTampilM = tinggiAirM;
   permukaanAirSadeng.show = true;
   viewer.scene.requestRender();
 }
@@ -905,7 +1533,39 @@ garisNol.setAttribute('visibility', centangNol.checked ? 'visible' : 'hidden');
       return gambarJendela(tengahMalam, tengahMalam + hari);
     }
 
+    function hentikanPutar() {
+      if (animasiId !== null) cancelAnimationFrame(animasiId);
+      animasiId = null;
+      terakhirTs = null;
+      tombolPutar.textContent = '▶ Putar';
+      tombolPutar.setAttribute('aria-pressed', 'false');
+      status.setAttribute('aria-live', 'polite');
+    }
+
+    function langkahPutar(ts) {
+      if (viewer.isDestroyed()) {
+        hentikanPutar();
+        return;
+      }
+
+      if (terakhirTs === null) terakhirTs = ts;
+      // Batasi lompatan waktu (mis. setelah tab kembali aktif).
+      const selisihMs = Math.min(ts - terakhirTs, 100);
+      terakhirTs = ts;
+      waktuPutar += (selisihMs / 1000) * Number(kecepatan.value);
+
+      if (waktuPutar >= akhirGrafik) {
+        hentikanPutar();
+        tampilkanWaktu(akhirGrafik);
+        return;
+      }
+
+      tampilkanWaktu(waktuPutar);
+      animasiId = requestAnimationFrame(langkahPutar);
+    }
+
     function jeda() {
+      hentikanPutar();
       clearTimeout(timer);
       timer = null;
       modeOtomatis = null;
@@ -952,6 +1612,26 @@ garisNol.setAttribute('visibility', centangNol.checked ? 'visible' : 'hidden');
       perbaruiOtomatis();
     }
 
+    tombolPutar.addEventListener('click', () => {
+      if (animasiId !== null) {
+        hentikanPutar();
+        return;
+      }
+
+      jeda(); // hentikan mode "Sekarang" / "7 hari" bila aktif
+      const posisi = awalGrafik + Number(slider.value) * menit;
+      waktuPutar = posisi >= akhirGrafik - menit ? awalGrafik : posisi;
+
+      tombolPutar.textContent = '⏸ Jeda';
+      tombolPutar.setAttribute('aria-pressed', 'true');
+      status.setAttribute('aria-live', 'off'); // cegah pembaca layar membacakan tiap frame
+      animasiId = requestAnimationFrame(langkahPutar);
+    });
+
+    // Mode otomatis: ikuti waktu nyata ("Sekarang") atau jendela 7 hari bergulir.
+    tombolSekarang.addEventListener('click', () => pilihModeOtomatis('sekarang'));
+    tombolBergulir.addEventListener('click', () => pilihModeOtomatis('bergulir'));
+
     form.addEventListener('submit', event => {
       event.preventDefault();
       jeda();
@@ -962,14 +1642,51 @@ garisNol.setAttribute('visibility', centangNol.checked ? 'visible' : 'hidden');
       jeda();
       tampilkanWaktu(awalGrafik + Number(slider.value) * menit);
     });
+        // Klik atau geser pada grafik untuk memilih waktu.
+    const grafikPrediksi = bagian.querySelector('svg');
+    grafikPrediksi.style.touchAction = 'none';
+    grafikPrediksi.style.cursor = 'crosshair';
 
-    tombolSekarang.addEventListener('click', () => pilihModeOtomatis('harian'));
-    tombolBergulir.addEventListener('click', () => pilihModeOtomatis('bergulir'));
+    function waktuDariPointer(event) {
+      const kotak = grafikPrediksi.getBoundingClientRect();
+      // viewBox grafik: lebar 340; area kurva dari x = 45 sampai 330.
+        const x = (event.clientX - kotak.left) * (700 / kotak.width);
+      const fraksi = Math.min(1, Math.max(0, (x - 45) / 645));
+      return awalGrafik + fraksi * (akhirGrafik - awalGrafik);
+    }
+
+    function pilihDariGrafik(event) {
+      if (!Number.isFinite(awalGrafik)) return;
+      jeda();
+      tampilkanWaktu(Math.round(waktuDariPointer(event) / menit) * menit);
+    }
+
+    grafikPrediksi.addEventListener('pointerdown', event => {
+      grafikPrediksi.setPointerCapture(event.pointerId);
+      pilihDariGrafik(event);
+    });
+
+    grafikPrediksi.addEventListener('pointermove', event => {
+      if (grafikPrediksi.hasPointerCapture(event.pointerId)) {
+        pilihDariGrafik(event);
+      }
+    });
+
+  
+    // Acuan tinggi diubah di panel "Acuan tinggi air": gambar ulang air.
+    pendengarAcuanTinggi.push(() => {
+      isiKartuHidrografi();
+      if (Number.isFinite(awalGrafik)) {
+        tampilkanWaktu(awalGrafik + Number(slider.value) * menit);
+      }
+    });
 
     tanggal.value = tanggalWIB(Date.now());
     tampilkan.disabled = false;
     tombolSekarang.disabled = false;
     tombolBergulir.disabled = false;
+    tombolPutar.disabled = false;
+    kecepatan.disabled = false;
     gambarRentang();
   } catch (error) {
     info.textContent = `Prediksi gagal dimuat. ${error.message}`;
@@ -980,21 +1697,18 @@ garisNol.setAttribute('visibility', centangNol.checked ? 'visible' : 'hidden');
 async function pasangPrediksiDanInformasiSadeng() {
   await pasangPrediksiSadeng();
 
-  const judulPrediksi = [...document.querySelectorAll('h2, h3, h4')]
-    .find(judul => judul.textContent.trim() === 'Prediksi Pasut Sadeng');
+  const panelKiri = document.querySelector('#infoPanel');
 
-  const bagianPrediksi = judulPrediksi?.closest('section');
-
-  if (!bagianPrediksi) {
-    console.warn('Bagian Prediksi Pasut Sadeng tidak ditemukan.');
+  if (!panelKiri) {
+    console.warn('Panel #infoPanel tidak ditemukan.');
     return;
   }
 
-  bagianPrediksi.insertAdjacentHTML('afterend', `
+  panelKiri.insertAdjacentHTML('beforeend', `
     <section class="sadeng-tools" aria-labelledby="sadeng-tools-title">
       <h2 id="sadeng-tools-title">Tools</h2>
 
-      <details open>
+      <details>
         <summary>Tim</summary>
         <div class="sadeng-tools-body">
           <h3>Dibuat oleh</h3>
@@ -1011,7 +1725,7 @@ async function pasangPrediksiDanInformasiSadeng() {
         </div>
       </details>
 
-      <details open>
+      <details>
         <summary>Informasi</summary>
         <div class="sadeng-tools-body">
           <details>
@@ -1059,6 +1773,35 @@ async function pasangPrediksiDanInformasiSadeng() {
           </details>
 
           <details>
+            <summary>Kontur dan jalan</summary>
+            <p>
+              Kontur dibuat dari DEMNAS dengan interval 5 m dan garis indeks
+              tiap 25 m. Nilainya tinggi di atas geoid EGM2008 (≈ MSL),
+              disederhanakan untuk tampilan web.
+            </p>
+            <p>
+              Garis tengah jalan: © Overture Maps Foundation. Lebar poligon
+              adalah asumsi per kelas jalan yang dikalibrasi dari ortofoto,
+              bukan lebar terukur.
+            </p>
+          </details>
+
+          <details>
+            <summary>Bangunan (Overture Maps)</summary>
+            <p>
+              Bentuk bangunan: © Overture Maps Foundation, dipotong ke
+              area ortofoto. Data di area ini tidak memuat tinggi atau
+              jumlah lantai, sehingga semua bangunan ditampilkan dengan
+              tinggi asumsi 5 m dari titik tanah terendahnya. Tinggi itu
+              bukan hasil pengukuran.
+            </p>
+            <p>
+              <a href="https://overturemaps.org"
+                 target="_blank" rel="noopener noreferrer">Overture Maps Foundation</a>
+            </p>
+          </details>
+
+          <details>
             <summary>Cakupan dan batas penggunaan</summary>
             <p>
               Prediksi harmonik menunjukkan variasi pasut berdasarkan
@@ -1083,12 +1826,16 @@ async function pasangRingkasanSadeng() {
   if (!panel) return;
 
   const bagian = document.createElement('section');
-  const judul = document.createElement('h3');
+  const judul = document.createElement('summary');
   const isi = document.createElement('div');
 
   judul.textContent = 'Ringkasan Pasut Sadeng · T_TIDE 2014';
   isi.textContent = 'Memuat ringkasan pasut…';
-  bagian.append(document.createElement('hr'), judul, isi);
+  const detail = document.createElement('details');
+  detail.className = 'acc';
+  isi.className = 'acc-body';
+  detail.append(judul, isi);
+  bagian.append(detail);
   bagian.classList.add('ringkasan-pasut');
 
 const bagianHistoris = panel.querySelector('#grafik-pasut')?.closest('section');

@@ -292,3 +292,177 @@ body {
   background: #493318;
   color: #ffda87;
 }
+.sadeng-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 44px; /* menyisakan ruang untuk atribusi Cesium */
+  transform: translateX(-50%);
+  z-index: 10;
+  box-sizing: border-box;
+  /* Sisakan 368px di tiap sisi agar tidak menimpa panel kiri (280px) dan kanan (340px). */
+  width: min(calc(100vw - 32px), max(360px, min(680px, calc(100vw - 736px))));
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 12px 14px;
+  color: #e5eef6;
+  background: rgba(13, 22, 33, 0.96);
+  border: 1px solid #374759;
+  border-radius: 12px;
+  color-scheme: dark;
+}
+
+.sadeng-dock h3 {
+  margin: 0;
+  color: #57d5ee;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sadeng-dock-kepala {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.sadeng-dock-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0;
+}
+
+.sadeng-dock-filter label {
+  display: grid;
+  gap: 2px;
+  font-size: 0.75rem;
+  color: #afc2d3;
+}
+
+.sadeng-dock p {
+  margin: 4px 0;
+  font-size: 0.8rem;
+}
+
+.sadeng-dock .status {
+  font-variant-numeric: tabular-nums;
+}
+
+.sadeng-dock svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 6px 0;
+  cursor: crosshair;
+}
+
+.sadeng-dock-kontrol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.sadeng-dock-kontrol .slider {
+  flex: 1 1 140px;
+  min-width: 140px;
+}
+
+.sadeng-dock .kecepatan {
+  padding: 6px 8px;
+  color: #ffffff;
+  background: #334155;
+  border: 1px solid #64748b;
+  border-radius: 6px;
+}
+
+.sadeng-dock .kecepatan:disabled {
+  opacity: 0.5;
+}
+
+.sadeng-dock button.putar[aria-pressed="true"] {
+  border-color: #57d5ee;
+  color: #57d5ee;
+}
+
+.sadeng-dock button {
+  padding: 6px 10px;
+  color: #ffffff;
+  background: #334155;
+  border: 1px solid #64748b;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.sadeng-dock button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#tinggiNolAir {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  color: #ffffff;
+  background: #334155;
+  border: 1px solid #64748b;
+  border-radius: 5px;
+}
+
+#tinggiNolAirReset {
+  margin-top: 8px;
+  padding: 6px 10px;
+  color: #ffffff;
+  background: #334155;
+  border: 1px solid #64748b;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#tinggiNolAirStatus {
+  color: #fde68a;
+}
+
+/* ===== Penyederhanaan panel kiri (akordeon, satu aksen) ===== */
+#infoPanel hr { display: none; }
+#infoPanel {
+  scrollbar-width: thin;
+  scrollbar-color: #475569 transparent;
+  padding: 14px;
+}
+#infoPanel h1 { font-size: 20px; margin-bottom: 2px; }
+#infoPanel > p:first-of-type { margin-top: 0; color: #afc2d3; }
+#infoPanel .acc {
+  margin-top: 8px;
+  border: 1px solid #374759;
+  border-radius: 10px;
+  background: #14202c;
+}
+#infoPanel .acc > summary {
+  padding: 9px 12px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #57d5ee;
+}
+#infoPanel .acc > summary:hover { color: #a5f3fc; }
+#infoPanel .acc-body { padding: 0 12px 12px; }
+#infoPanel .acc-body label:first-child { margin-top: 2px; }
+#infoPanel .acc-body p:empty { display: none; }
+#infoPanel .acc-body input[type="number"] {
+  box-sizing: border-box;
+  width: 100%;
+}
+#infoPanel .ringkasan-pasut { margin: 8px 0 0; padding: 0; border: 0; background: none; }
+#infoPanel .ringkasan-pasut > .acc > .acc-body { padding-top: 0; }
+#infoPanel button {
+  padding: 6px 10px;
+  color: #fff;
+  background: #334155;
+  border: 1px solid #64748b;
+  border-radius: 6px;
+  cursor: pointer;
+}
+#infoPanel button:disabled { opacity: 0.5; cursor: default; }
