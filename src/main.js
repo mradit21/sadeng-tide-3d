@@ -1052,11 +1052,40 @@ muatPasutSadeng()
   });
      document.body.insertAdjacentHTML('beforeend', `
   <aside class="sadeng-panel-kanan" aria-label="Informasi harian Sadeng">
-    <section class="sadeng-kartu">
+      <section class="sadeng-kartu">
       <h2>Cuaca Sadeng</h2>
       <strong id="sadeng-suhu">—</strong>
       <p id="sadeng-cuaca">Memuat cuaca…</p>
-      <small>Open-Meteo · estimasi model cuaca</small>
+      <div class="sadeng-ekstrem">
+        <div>
+          <small>Hujan</small>
+          <strong id="sadeng-hujan">—</strong>
+        </div>
+        <div>
+          <small>Kelembapan</small>
+          <strong id="sadeng-lembap">—</strong>
+        </div>
+        <div>
+          <small>Angin</small>
+          <strong id="sadeng-angin">—</strong>
+          <small id="sadeng-angin-detail"></small>
+        </div>
+        <div>
+          <small>Tekanan (MSL)</small>
+          <strong id="sadeng-tekanan">—</strong>
+        </div>
+        <div>
+          <small>Tinggi gelombang</small>
+          <strong id="sadeng-gelombang">—</strong>
+          <small id="sadeng-gelombang-detail"></small>
+        </div>
+        <div>
+          <small>Barometric surge</small>
+          <strong id="sadeng-surge">—</strong>
+          <small>estimasi</small>
+        </div>
+      </div>
+      <small id="sadeng-cuaca-sumber">Open-Meteo · estimasi model cuaca dan gelombang</small>
     </section>
 
     <section class="sadeng-kartu">
@@ -1178,28 +1207,62 @@ function perbaruiStatusPasut(meter) {
   }
 }
 
+// Kondisi cuaca terkini; dipakai nanti untuk hujan 3D (langkah 4b).
+let cuacaTerkini = { hujanMm: 0, kodeCuaca: null };
+
+async function ambilJson(url) {
+  const respons = await fetch(url);
+  if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
+  return respons.json();
+}
+
 async function perbaruiCuacaSadeng() {
-  const suhu = document.querySelector('#sadeng-suhu');
-  const cuaca = document.querySelector('#sadeng-cuaca');
+  const isi = (id, teks) => {
+    const el = document.querySelector(id);
+    if (el) el.textContent = teks;
+  };
+  const angka = (nilai, desimal = 1) =>
+    Number.isFinite(nilai)
+      ? nilai.toLocaleString('id-ID', {
+          minimumFractionDigits: desimal,
+          maximumFractionDigits: desimal,
+        })
+      : null;
+  const arahMataAngin = (derajat) =>
+    ['U', 'TL', 'T', 'TG', 'S', 'BD', 'B', 'BL'][Math.round(derajat / 45) % 8];
 
-  try {
-    const url = new URL('https://api.open-meteo.com/v1/forecast');
-    url.search = new URLSearchParams({
-      latitude: '-8.190194444',
-      longitude: '110.7979833',
-      current: 'temperature_2m,weather_code',
-      timezone: 'Asia/Jakarta',
-    });
+  const lokasi = { latitude: '-8.190194444', longitude: '110.7979833' };
 
-    const respons = await fetch(url);
-    if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
+  const urlCuaca = new URL('https://api.open-meteo.com/v1/forecast');
+  urlCuaca.search = new URLSearchParams({
+    ...lokasi,
+    current: [
+      'temperature_2m', 'relative_humidity_2m', 'precipitation',
+      'weather_code', 'pressure_msl', 'wind_speed_10m',
+      'wind_direction_10m', 'wind_gusts_10m',
+    ].join(','),
+    wind_speed_unit: 'kmh',
+    timezone: 'Asia/Jakarta',
+  });
 
-    const { current } = await respons.json();
-    if (!Number.isFinite(current?.temperature_2m)) {
-      throw new Error('Suhu tidak tersedia');
-    }
+  const urlLaut = new URL('https://marine-api.open-meteo.com/v1/marine');
+  urlLaut.search = new URLSearchParams({
+    ...lokasi,
+    current: 'wave_height,wave_period,wave_direction',
+    timezone: 'Asia/Jakarta',
+  });
 
-    const kode = current.weather_code;
+  const [hasilCuaca, hasilLaut] = await Promise.allSettled([
+    ambilJson(urlCuaca),
+    ambilJson(urlLaut),
+  ]);
+
+  // ---- Cuaca atmosfer ----
+  if (hasilCuaca.status === 'fulfilled'
+      && Number.isFinite(hasilCuaca.value.current?.temperature_2m)) {
+    const c = hasilCuaca.value.current;
+    const kode = c.weather_code;
+
     let kondisi = 'Kondisi tidak tersedia';
     if (kode === 0) kondisi = 'Cerah';
     else if (kode === 1 || kode === 2) kondisi = 'Cerah berawan';
@@ -1209,12 +1272,62 @@ async function perbaruiCuacaSadeng() {
     else if ([61, 63, 65, 66, 67, 80, 81, 82].includes(kode)) kondisi = 'Hujan';
     else if ([95, 96, 99].includes(kode)) kondisi = 'Badai petir';
 
-    suhu.textContent = `${current.temperature_2m.toLocaleString('id-ID')} °C`;
-    cuaca.textContent = `${kondisi} · ${current.time.slice(11, 16)} WIB`;
-  } catch (error) {
-    suhu.textContent = '—';
-    cuaca.textContent = 'Data cuaca tidak tersedia.';
-    console.warn('Gagal mengambil cuaca Sadeng:', error);
+    isi('#sadeng-suhu', `${angka(c.temperature_2m)} °C`);
+    isi('#sadeng-cuaca', `${kondisi} · ${c.time.slice(11, 16)} WIB`);
+    isi('#sadeng-hujan', angka(c.precipitation) !== null ? `${angka(c.precipitation)} mm` : '—');
+    isi('#sadeng-lembap', angka(c.relative_humidity_2m, 0) !== null ? `${angka(c.relative_humidity_2m, 0)} %` : '—');
+    isi('#sadeng-tekanan', angka(c.pressure_msl) !== null ? `${angka(c.pressure_msl)} hPa` : '—');
+
+    if (Number.isFinite(c.wind_speed_10m)) {
+      isi('#sadeng-angin', `${angka(c.wind_speed_10m)} km/j`);
+      const arah = Number.isFinite(c.wind_direction_10m)
+        ? `dari ${arahMataAngin(c.wind_direction_10m)}` : '';
+      const embusan = Number.isFinite(c.wind_gusts_10m)
+        ? `embusan ${angka(c.wind_gusts_10m, 0)}` : '';
+      isi('#sadeng-angin-detail', [arah, embusan].filter(Boolean).join(' · '));
+    } else {
+      isi('#sadeng-angin', '—');
+      isi('#sadeng-angin-detail', '');
+    }
+
+    // Barometric surge (estimasi): ≈ +1 cm per 1 hPa di bawah 1013,25 hPa.
+    if (Number.isFinite(c.pressure_msl)) {
+      const surgeCm = 1013.25 - c.pressure_msl;
+      isi('#sadeng-surge', `${surgeCm > 0 ? '+' : ''}${angka(surgeCm)} cm`);
+    } else {
+      isi('#sadeng-surge', '—');
+    }
+
+    cuacaTerkini = {
+      hujanMm: Number.isFinite(c.precipitation) ? c.precipitation : 0,
+      kodeCuaca: kode ?? null,
+    };
+    window.dispatchEvent(new CustomEvent('sadeng:cuaca', { detail: cuacaTerkini }));
+  } else {
+    isi('#sadeng-suhu', '—');
+    isi('#sadeng-cuaca', 'Data cuaca tidak tersedia.');
+    for (const id of ['hujan', 'lembap', 'angin', 'tekanan', 'surge']) {
+      isi(`#sadeng-${id}`, '—');
+    }
+    isi('#sadeng-angin-detail', '');
+    console.warn('Gagal mengambil cuaca Sadeng:', hasilCuaca.reason);
+  }
+
+  // ---- Gelombang (marine API) ----
+  const laut = hasilLaut.status === 'fulfilled' ? hasilLaut.value.current : null;
+  if (Number.isFinite(laut?.wave_height)) {
+    isi('#sadeng-gelombang', `${angka(laut.wave_height, 2)} m`);
+    const periode = Number.isFinite(laut.wave_period)
+      ? `periode ${angka(laut.wave_period)} s` : '';
+    const arah = Number.isFinite(laut.wave_direction)
+      ? `dari ${arahMataAngin(laut.wave_direction)}` : '';
+    isi('#sadeng-gelombang-detail', [periode, arah].filter(Boolean).join(' · '));
+  } else {
+    isi('#sadeng-gelombang', '—');
+    isi('#sadeng-gelombang-detail', 'tidak tersedia di titik ini');
+    if (hasilLaut.status === 'rejected') {
+      console.warn('Gagal mengambil data gelombang:', hasilLaut.reason);
+    }
   }
 }
 
