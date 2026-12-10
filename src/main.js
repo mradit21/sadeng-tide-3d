@@ -2146,11 +2146,22 @@ cekTinggiTerrainSadeng().catch(error => {
 // ======================================================
 // TOMBOL TAMPILAN: sembunyikan/munculkan panel kiri, grafik, panel kanan
 // ======================================================
-function aturTampilan(nama, tampil) {
+const layarSempit = () => window.matchMedia('(max-width: 1100px)').matches;
+
+function aturTampilan(nama, tampil, { simpan = true } = {}) {
   document.body.classList.toggle(`sembunyi-${nama}`, !tampil);
   document
     .querySelector(`#toolbar-tampilan [data-nama="${nama}"]`)
     ?.setAttribute('aria-pressed', String(tampil));
+
+  // Layar sempit: buka satu panel, tutup yang lain agar tidak tabrakan.
+  if (tampil && layarSempit()) {
+    for (const lain of ['kiri', 'grafik', 'kanan']) {
+      if (lain !== nama) aturTampilan(lain, false, { simpan: false });
+    }
+  }
+
+  if (!simpan || layarSempit()) return;
   try {
     localStorage.setItem(`sadeng-tampil-${nama}`, tampil ? '1' : '0');
   } catch {
@@ -2222,7 +2233,12 @@ function aktifkanGeserDock(dock, pegangan) {
   }
   document.body.append(bar);
 
-  for (const { nama } of daftar) {
+     for (const { nama } of daftar) {
+    // HP: awali dengan peta bersih; pengguna membuka panel lewat toolbar.
+    if (layarSempit()) {
+      aturTampilan(nama, false, { simpan: false });
+      continue;
+    }
     let tersimpan = null;
     try {
       tersimpan = localStorage.getItem(`sadeng-tampil-${nama}`);
