@@ -678,3 +678,11 @@ body.sembunyi-grafik .sadeng-dock { display: none; }
   .sadeng-ekstrem { gap: 6px; }
   .sadeng-ekstrem > div { padding: 7px; font-size: 0.85rem; }
 }
+
+.kamera-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.kamera-grid button { font-size: 0.78rem; }

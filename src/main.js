@@ -32,6 +32,8 @@ import {
   LabelStyle,
   DistanceDisplayCondition,
   Cartesian2,
+  BoundingSphere,
+  HeadingPitchRange,
 } from 'cesium';
 
 // ======================================================
@@ -167,6 +169,21 @@ document.querySelector('#app').innerHTML = `
         <p id="tinggiNolAirStatus" role="status"></p>
       </div>
     </details>
+        <details class="acc">
+      <summary>Sudut kamera</summary>
+      <div class="acc-body">
+        <div class="kamera-grid">
+          <button type="button" data-kamera="awal">Pelabuhan (miring)</button>
+          <button type="button" data-kamera="atas">Dari atas</button>
+          <button type="button" data-kamera="selatan">Dari laut (selatan)</button>
+          <button type="button" data-kamera="utara">Dari darat (utara)</button>
+          <button type="button" data-kamera="timur">Dari timur</button>
+          <button type="button" data-kamera="barat">Dari barat</button>
+          <button type="button" data-kamera="air">Sejajar permukaan air</button>
+        </div>
+        <p>Pusat pandang: stasiun pasut Sadeng. Setelah memilih, kamera tetap bisa digeser dan diputar bebas.</p>
+      </div>
+    </details>
 `;
 
 // ======================================================
@@ -298,6 +315,44 @@ viewer.camera.setView({
     pitch: CesiumMath.toRadians(-55),
     roll: 0,
   },
+});
+
+// ======================================================
+// 6b. PRESET SUDUT KAMERA
+// ======================================================
+// heading: arah pandang kamera (0° = menghadap utara, jadi kamera di selatan).
+const KAMERA_PRESET = {
+  awal:    { heading: 0,   pitch: -35, range: 2200 },
+  atas:    { heading: 0,   pitch: -90, range: 3000 },
+  selatan: { heading: 0,   pitch: -20, range: 1800 },
+  utara:   { heading: 180, pitch: -20, range: 1800 },
+  timur:   { heading: 270, pitch: -20, range: 1800 },
+  barat:   { heading: 90,  pitch: -20, range: 1800 },
+  air:     { heading: 0,   pitch: -8,  range: 900 },
+};
+
+function terbangKeKamera(nama) {
+  const preset = KAMERA_PRESET[nama];
+  if (!preset) return;
+
+  // Titik pusat: stasiun, pada ketinggian nol prediksi (≈ muka laut).
+  const pusat = Cartesian3.fromDegrees(longitude, latitude, tideZeroEllipsoidM);
+
+  viewer.camera.flyToBoundingSphere(new BoundingSphere(pusat, 1), {
+    offset: new HeadingPitchRange(
+      CesiumMath.toRadians(preset.heading),
+      CesiumMath.toRadians(preset.pitch),
+      preset.range,
+    ),
+    duration: 1.5,
+  });
+
+  // HP: tutup panel agar hasilnya langsung terlihat.
+  if (layarSempit()) aturTampilan('kiri', false);
+}
+
+document.querySelectorAll('[data-kamera]').forEach((tombol) => {
+  tombol.addEventListener('click', () => terbangKeKamera(tombol.dataset.kamera));
 });
 
 // ======================================================
