@@ -28,15 +28,12 @@ Dashboard Digital Twin web untuk pasang surut Pelabuhan Sadeng, Gunungkidul, DIY
 - Bangunan Overture: 385 fitur, tinggi asumsi 5 m. Kontur DEMNAS 5 m (indeks 25 m). Jalan Overture berupa poligon berlebar asumsi per kelas.
 - Status pasut (langkah 3): NORMAL < M2+S2 (≈ MHWS); PASANG TINGGI ≥ M2+S2; PASANG EKSTREM ≥ M2+S2+K1+O1 (≈ HHWL); dihitung dari `ringkasan_pasut_sadeng.json`. Bukan peringatan resmi.
 
-## Status pengerjaan (per 9 Des 2026)
-- Selesai: panel kiri berakordeon (langkah 2); kartu Status pasut (langkah 3); toolbar Panel/Grafik/Info, dock grafik bisa disembunyikan dan digeser, tampilan berwarna.
-- Deploy: GitHub → Cloudflare (Workers static assets), build dari cabang `main`: `npm run build`, output `dist`.
+## Status pengerjaan (per 11 Des 2026)
+- Selesai: langkah 2–4 (akordeon, status pasut, kartu cuaca lengkap, hujan 3D, preset kamera, layout HP). main = perbaikan, deploy Cloudflare.
 - Berikutnya (urut):
-  1. Langkah 4: kartu cuaca lengkap (hujan, angin, tekanan, gelombang, barometric surge dari Open-Meteo, marine API) dan hujan 3D (post-process shader) yang aktif hanya saat hujan.
-  2. Langkah 5: garis komponen pasut di terrain (HAT/HHWL/MHWS/MSL/…/CD dari konstanta T_TIDE).
-  3. Vegetasi (Overture land_cover); area pelabuhan manual dari DEMNAS (QGIS).
-  4. Model 3D `topoexport_3D_modeling.skp` → GLB (setelah skala dan georeferensi benar).
-  5. Fase 9–10 workflow: pengujian menyeluruh dan optimasi (chunk JS 4,19 MB).
+  1. DEM pelabuhan: DEMNAS raw + 25,18 (elipsoid konstan), tambalan DTM point cloud di darat, poligon kolam; unggah aset ion baru.
+  2. Langkah 5: garis datum pasut, dibuat dari DEM baru.
+  3. Vegetasi; model SKP→GLB; optimasi.
 
 ## Alur Git dan deploy
 - Kerja di cabang `perbaikan`: `npm.cmd run dev` → uji → `git add . ; git commit -m "..." ; git push`.
