@@ -686,3 +686,14 @@ body.sembunyi-grafik .sadeng-dock { display: none; }
   margin-bottom: 8px;
 }
 .kamera-grid button { font-size: 0.78rem; }
+
+#hujanMode {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  color: #ffffff;
+  background: #334155;
+  border: 1px solid #64748b;
+  border-radius: 5px;
+}
+#hujanStatus { color: #fde68a; }

@@ -34,6 +34,7 @@ import {
   Cartesian2,
   BoundingSphere,
   HeadingPitchRange,
+  PostProcessStage,
 } from 'cesium';
 
 // ======================================================
@@ -182,6 +183,20 @@ document.querySelector('#app').innerHTML = `
           <button type="button" data-kamera="air">Sejajar permukaan air</button>
         </div>
         <p>Pusat pandang: stasiun pasut Sadeng. Setelah memilih, kamera tetap bisa digeser dan diputar bebas.</p>
+      </div>
+    </details>
+        <details class="acc">
+      <summary>Efek cuaca 3D</summary>
+      <div class="acc-body">
+        <label for="hujanMode">Hujan 3D</label>
+        <select id="hujanMode">
+          <option value="otomatis">Otomatis (data Open-Meteo)</option>
+          <option value="mati">Mati</option>
+          <option value="gerimis">Simulasi gerimis</option>
+          <option value="hujan">Simulasi hujan</option>
+          <option value="lebat">Simulasi lebat</option>
+        </select>
+        <p id="hujanStatus" role="status"></p>
       </div>
     </details>
 `;
@@ -354,6 +369,128 @@ function terbangKeKamera(nama) {
 document.querySelectorAll('[data-kamera]').forEach((tombol) => {
   tombol.addEventListener('click', () => terbangKeKamera(tombol.dataset.kamera));
 });
+
+// ======================================================
+// 6c. HUJAN 3D (partikel di ruang dunia, aktif hanya saat hujan)
+// ======================================================
+const HUJAN_MANUAL = { mati: 0, gerimis: 0.25, hujan: 0.55, lebat: 0.9 };
+
+const mulus = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const layarKecil = () => window.matchMedia('(max-width: 1100px)').matches;
+
+let intensitasHujan = 0;
+let intensitasOtomatis = 0;
+let keteranganCuaca = '';
+let cuacaHujan = { awan: 0, anginMs: 0, arahDeg: 0 };
+let terangScene = 1;
+
+// Cuaca layar: peredup + hujan prosedural dalam SATU pass shader.
+// Biaya per frame tetap (tidak ada partikel, tidak ada callback JS per tetes).
+const tahapCuaca = viewer.scene.postProcessStages.add(new PostProcessStage({
+  name: 'sadeng_cuaca',
+  fragmentShader: `
+    uniform sampler2D colorTexture;
+    uniform float u_terang;
+    uniform float u_hujan;
+    uniform float u_waktu;
+    uniform float u_miring;
+    uniform float u_rasio;
+    in vec2 v_textureCoordinates;
+
+    float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+
+    // Satu lapis goresan: kolom acak, tiap kolom satu goresan yang jatuh.
+    float lapisan(vec2 uv, float kolom, float kecepatan, float panjang, float seed) {
+      float x = (uv.x * u_rasio + uv.y * u_miring) * kolom;
+      float id = floor(x);
+      float fx = abs(fract(x) - 0.5);
+      float r = hash(id + seed);
+      float ada = step(r, 0.25 + 0.65 * u_hujan);
+      float y = fract(uv.y * 1.3
+        + u_waktu * kecepatan * (0.8 + 0.5 * hash(id * 1.7 + seed))
+        + hash(id + seed * 3.1));
+      float ekor = 1.0 - smoothstep(0.0, panjang, y);
+      float garis = 1.0 - smoothstep(0.02, 0.14, fx);
+      return ada * ekor * garis;
+    }
+
+    void main(void) {
+      vec4 c = texture(colorTexture, v_textureCoordinates);
+      vec3 rgb = c.rgb * u_terang;
+      if (u_hujan > 0.0) {
+        vec2 uv = v_textureCoordinates;
+        float h = lapisan(uv, 90.0, 1.1, 0.10, 11.0)
+                + 0.8 * lapisan(uv, 150.0, 1.5, 0.08, 37.0)
+                + 0.6 * lapisan(uv, 240.0, 1.9, 0.06, 71.0);
+        float a = clamp(h, 0.0, 1.0) * (0.25 + 0.45 * u_hujan);
+        rgb = mix(rgb, vec3(0.80, 0.88, 1.0), a);
+      }
+      out_FragColor = vec4(rgb, c.a);
+    }`,
+  uniforms: {
+    u_terang: () => terangScene,
+    u_hujan: () => intensitasHujan,
+    u_waktu: () => (performance.now() / 1000) % 3600,
+    u_miring: () => 0.06 + 0.012 * Math.min(cuacaHujan.anginMs, 15),
+    u_rasio: () => {
+      const k = viewer.scene.canvas;
+      return k.clientWidth / Math.max(1, k.clientHeight);
+    },
+  },
+}));
+tahapCuaca.enabled = false;
+
+// Intensitas 0–1 dari kode cuaca WMO dan curah hujan (mm).
+function hitungIntensitasHujan({ hujanMm = 0, kodeCuaca = null } = {}) {
+  let dariKode = 0;
+  if ([51, 53, 55, 56, 57].includes(kodeCuaca)) dariKode = 0.25;
+  else if ([61, 63, 66, 80, 81].includes(kodeCuaca)) dariKode = 0.55;
+  else if ([65, 67, 82].includes(kodeCuaca)) dariKode = 0.85;
+  else if ([95, 96, 99].includes(kodeCuaca)) dariKode = 1;
+
+  const dariCurah = hujanMm > 0 ? Math.min(1, hujanMm / 5) : 0;
+  return Math.max(dariKode, dariCurah);
+}
+
+function terapkanHujan() {
+  const mode = document.querySelector('#hujanMode')?.value ?? 'otomatis';
+  const manual = mode !== 'otomatis';
+
+  intensitasHujan = manual ? HUJAN_MANUAL[mode] : intensitasOtomatis;
+
+  // Redupkan scene menurut tutupan awan dan hujan (tidak saat mode "Mati").
+  const awan = mode === 'mati' ? 0 : manual ? 0.6 : cuacaHujan.awan / 100;
+  terangScene = mode === 'mati' ? 1 : 1 - 0.25 * awan - 0.15 * intensitasHujan;
+  tahapCuaca.enabled = terangScene < 0.99 || intensitasHujan > 0;
+
+  const status = document.querySelector('#hujanStatus');
+  if (status) {
+    status.textContent = !manual
+      ? (intensitasHujan > 0
+        ? `Hujan aktif (${Math.round(intensitasHujan * 100)}%) · ${keteranganCuaca}`
+        : `Tidak hujan menurut data model · ${keteranganCuaca || 'menunggu data cuaca'}`)
+      : `Mode simulasi: ${mode} (bukan data nyata).`;
+  }
+  viewer.scene.requestRender();
+}
+
+window.addEventListener('sadeng:cuaca', (event) => {
+  const d = event.detail;
+  intensitasOtomatis = hitungIntensitasHujan(d);
+  cuacaHujan = {
+    awan: d.awanPersen ?? 0,
+    anginMs: d.anginMs ?? 0,
+    arahDeg: d.arahAnginDeg ?? 0,
+  };
+  keteranganCuaca = `curah ${d.hujanMm} mm, kode ${d.kodeCuaca}`;
+  terapkanHujan();
+});
+
+document.querySelector('#hujanMode')?.addEventListener('change', terapkanHujan);
+terapkanHujan();
 
 // ======================================================
 // 7. MEMUAT TERRAIN DEMNAS
