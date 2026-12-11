@@ -408,12 +408,12 @@ const tahapCuaca = viewer.scene.postProcessStages.add(new PostProcessStage({
       float id = floor(x);
       float fx = abs(fract(x) - 0.5);
       float r = hash(id + seed);
-      float ada = step(r, 0.25 + 0.65 * u_hujan);
+      float ada = step(r, 0.35 + 0.6 * u_hujan);
       float y = fract(uv.y * 1.3
         + u_waktu * kecepatan * (0.8 + 0.5 * hash(id * 1.7 + seed))
         + hash(id + seed * 3.1));
       float ekor = 1.0 - smoothstep(0.0, panjang, y);
-      float garis = 1.0 - smoothstep(0.02, 0.14, fx);
+      float garis = 1.0 - smoothstep(0.03, 0.17, fx);
       return ada * ekor * garis;
     }
 
@@ -425,7 +425,7 @@ const tahapCuaca = viewer.scene.postProcessStages.add(new PostProcessStage({
         float h = lapisan(uv, 90.0, 1.1, 0.10, 11.0)
                 + 0.8 * lapisan(uv, 150.0, 1.5, 0.08, 37.0)
                 + 0.6 * lapisan(uv, 240.0, 1.9, 0.06, 71.0);
-        float a = clamp(h, 0.0, 1.0) * (0.25 + 0.45 * u_hujan);
+        float a = clamp(h, 0.0, 1.0) * (0.35 + 0.5 * u_hujan);
         rgb = mix(rgb, vec3(0.80, 0.88, 1.0), a);
       }
       out_FragColor = vec4(rgb, c.a);
@@ -434,7 +434,14 @@ const tahapCuaca = viewer.scene.postProcessStages.add(new PostProcessStage({
     u_terang: () => terangScene,
     u_hujan: () => intensitasHujan,
     u_waktu: () => (performance.now() / 1000) % 3600,
-    u_miring: () => 0.06 + 0.012 * Math.min(cuacaHujan.anginMs, 15),
+    u_miring: () => {
+      const besar = 0.15 + Math.min(cuacaHujan.anginMs, 25) * 0.02;
+      if (cuacaHujan.anginMs < 0.5) return besar;
+      // Hujan terbawa ke arah berlawanan dengan asal angin; tanda mengikuti
+      // posisi kamera (kanan layar positif).
+      const keArah = CesiumMath.toRadians(cuacaHujan.arahDeg + 180);
+      return besar * Math.sin(keArah - viewer.camera.heading);
+    },
     u_rasio: () => {
       const k = viewer.scene.canvas;
       return k.clientWidth / Math.max(1, k.clientHeight);
@@ -451,7 +458,7 @@ function hitungIntensitasHujan({ hujanMm = 0, kodeCuaca = null } = {}) {
   else if ([65, 67, 82].includes(kodeCuaca)) dariKode = 0.85;
   else if ([95, 96, 99].includes(kodeCuaca)) dariKode = 1;
 
-  const dariCurah = hujanMm > 0 ? Math.min(1, hujanMm / 5) : 0;
+  const dariCurah = hujanMm > 0.05 ? Math.min(0.85, 0.15 + 0.12 * hujanMm) : 0;
   return Math.max(dariKode, dariCurah);
 }
 
@@ -1431,7 +1438,7 @@ async function perbaruiCuacaSadeng() {
     current: [
       'temperature_2m', 'relative_humidity_2m', 'precipitation',
       'weather_code', 'pressure_msl', 'wind_speed_10m',
-      'wind_direction_10m', 'wind_gusts_10m',
+      'wind_direction_10m', 'wind_gusts_10m', 'cloud_cover',
     ].join(','),
     wind_speed_unit: 'kmh',
     timezone: 'Asia/Jakarta',
@@ -1493,6 +1500,10 @@ async function perbaruiCuacaSadeng() {
     cuacaTerkini = {
       hujanMm: Number.isFinite(c.precipitation) ? c.precipitation : 0,
       kodeCuaca: kode ?? null,
+      awanPersen: Number.isFinite(c.cloud_cover) ? c.cloud_cover : 0,
+      // Open-Meteo diminta dalam km/j; efek hujan memakai m/s.
+      anginMs: Number.isFinite(c.wind_speed_10m) ? c.wind_speed_10m / 3.6 : 0,
+      arahAnginDeg: Number.isFinite(c.wind_direction_10m) ? c.wind_direction_10m : 0,
     };
     window.dispatchEvent(new CustomEvent('sadeng:cuaca', { detail: cuacaTerkini }));
   } else {
