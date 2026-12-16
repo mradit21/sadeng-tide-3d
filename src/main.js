@@ -102,11 +102,29 @@ document.querySelector('#app').innerHTML = `
   <div id="cesiumContainer"></div>
 
   <aside id="infoPanel">
-    <h1>Sadeng Tide 3D</h1>
-    <p>Pelabuhan Sadeng, Gunungkidul</p>
-
-    <p class="status">Acuan tinggi belum diverifikasi</p>
-    <p id="terrainStatus" role="status">Terrain belum dimuat.</p>
+    <header class="sadeng-header">
+      <div class="sadeng-header-atas">
+        <svg class="sadeng-logo" viewBox="0 0 48 48" fill="none"
+             stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="24" cy="24" r="21"/>
+          <path d="M9 29q3.5-7 7 0t7 0t7 0t7 0"/>
+          <path d="M24 21V11M20 15l4-4 4 4"/>
+        </svg>
+        <div class="sadeng-header-judul">
+          <h1>Sadeng Tide 3D</h1>
+          <p>Digital twin pasang surut &amp; model 3D Pelabuhan Sadeng, Gunungkidul</p>
+        </div>
+        <div class="sadeng-jam" aria-label="Waktu sekarang (WIB)">
+          <strong id="sadeng-jam">--:--:--</strong>
+          <small id="sadeng-tanggal"></small>
+        </div>
+      </div>
+      <ul class="sadeng-status-list">
+        <li class="status">Acuan tinggi belum diverifikasi</li>
+        <li id="terrainStatus" role="status">Terrain belum dimuat.</li>
+      </ul>
+    </header>
 
     <details class="acc" open>
       <summary>Peta dasar &amp; ortofoto</summary>
@@ -200,6 +218,26 @@ document.querySelector('#app').innerHTML = `
       </div>
     </details>
 `;
+
+// Jam WIB di header panel.
+const formatJamHeader = new Intl.DateTimeFormat('en-GB', {
+  hour: '2-digit', minute: '2-digit', second: '2-digit',
+  timeZone: 'Asia/Jakarta',
+});
+const formatTanggalHeader = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  timeZone: 'Asia/Jakarta',
+});
+
+function perbaruiJamHeader() {
+  const sekarang = new Date();
+  const jam = document.querySelector('#sadeng-jam');
+  const tanggal = document.querySelector('#sadeng-tanggal');
+  if (jam) jam.textContent = formatJamHeader.format(sekarang);
+  if (tanggal) tanggal.textContent = `${formatTanggalHeader.format(sekarang)} WIB`;
+}
+perbaruiJamHeader();
+setInterval(perbaruiJamHeader, 1000);
 
 // ======================================================
 // 3. MEMBUAT VIEWER CESIUM

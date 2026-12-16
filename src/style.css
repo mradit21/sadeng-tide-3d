@@ -697,3 +697,61 @@ body.sembunyi-grafik .sadeng-dock { display: none; }
   border-radius: 5px;
 }
 #hujanStatus { color: #fde68a; }
+/* ===== Header panel kiri ===== */
+#infoPanel .sadeng-header { margin-bottom: 6px; }
+#infoPanel .sadeng-header-atas {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px 10px;
+}
+#infoPanel .sadeng-logo { width: 42px; height: 42px; color: var(--c1); }
+#infoPanel .sadeng-header-judul h1 { margin: 0; font-size: 20px; line-height: 1.15; }
+#infoPanel .sadeng-header-judul p {
+  margin: 2px 0 0;
+  color: #afc2d3;
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+#infoPanel .sadeng-jam {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(76, 201, 240, 0.08);
+}
+#infoPanel .sadeng-jam strong {
+  color: #ffffff;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+#infoPanel .sadeng-jam small { color: #afc2d3; font-size: 0.72rem; }
+
+#infoPanel .sadeng-status-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+#infoPanel .sadeng-status-list li {
+  position: relative;
+  padding: 2px 0 2px 16px;
+  color: #c9d6e3;
+  background: none;
+  border-radius: 0;
+}
+#infoPanel .sadeng-status-list li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.62em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c4);
+}
