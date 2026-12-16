@@ -1326,8 +1326,15 @@ muatPasutSadeng()
     </section>
 
     <section class="sadeng-kartu">
-      <h2>Prediksi pasut hari ini</h2>
+      <h2>Pasang surut harian</h2>
       <p id="sadeng-tanggal-pasut">Memuat prediksi…</p>
+      <svg id="sadeng-batang-pasut" class="sadeng-batang" viewBox="0 0 300 190"
+           role="img" aria-label="Grafik batang pasang tertinggi dan terendah hari ini"></svg>
+      <div class="sadeng-legenda">
+        <span><i style="background:#4cc9f0"></i>Pasang tertinggi hari ini</span>
+        <span><i style="background:#ffd166"></i>Pasang terendah hari ini</span>
+        <span><i style="background:#ff4d6d"></i>Elevasi air saat ini</span>
+      </div>
       <div class="sadeng-ekstrem">
         <div>
           <small>▲ Tertinggi</small>
@@ -1847,6 +1854,135 @@ function perbaruiPasutHariIni() {
 
 perbaruiPasutHariIni();
 setInterval(perbaruiPasutHariIni, 60 * 1000);
+
+// ===== Grafik batang "Pasang surut harian" =====
+// Datum garis putus-putus diambil dari ekstrem seluruh prediksi CSV
+// (meter relatif MSL). Ganti nilainya bila Anda punya HHWL/LLWL sendiri.
+let datumBatang = null;
+let cacheBatang = { awal: null, tinggi: null, rendah: null, sampel: [] };
+
+const formatBatang = new Intl.NumberFormat('id-ID', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+function hitungDatumBatang() {
+  let maks = -Infinity;
+  let min = Infinity;
+  for (const { elevasiM } of data) {
+    if (elevasiM > maks) maks = elevasiM;
+    if (elevasiM < min) min = elevasiM;
+  }
+  return { hhwl: maks, msl: 0, llwl: min };
+}
+
+function gambarBatangPasut() {
+  const svg = document.querySelector('#sadeng-batang-pasut');
+  if (!svg) return;
+
+  const sekarang = Date.now();
+  const awalHari =
+    Math.floor((sekarang + offsetWibMs) / satuHariMs) * satuHariMs - offsetWibMs;
+  const akhirHari = awalHari + satuHariMs;
+
+  if (awalHari < awalCSV || akhirHari > akhirCSV) {
+    svg.replaceChildren();
+    return;
+  }
+
+  if (!datumBatang) datumBatang = hitungDatumBatang();
+
+  // Saring sampel hari ini hanya sekali per hari.
+  if (cacheBatang.awal !== awalHari) {
+    const sampel = data.filter(d => d.waktuMs >= awalHari && d.waktuMs < akhirHari);
+    if (!sampel.length) {
+      svg.replaceChildren();
+      return;
+    }
+    let tinggi = sampel[0];
+    let rendah = sampel[0];
+    for (const s of sampel) {
+      if (s.elevasiM > tinggi.elevasiM) tinggi = s;
+      if (s.elevasiM < rendah.elevasiM) rendah = s;
+    }
+    cacheBatang = { awal: awalHari, tinggi, rendah, sampel };
+  }
+
+  const { tinggi, rendah, sampel } = cacheBatang;
+
+  // Elevasi saat ini: interpolasi linear antara dua sampel terdekat.
+  let sebelum = sampel[0];
+  let sesudah = sampel[sampel.length - 1];
+  for (const s of sampel) {
+    if (s.waktuMs <= sekarang) sebelum = s;
+    else { sesudah = s; break; }
+  }
+  const selang = sesudah.waktuMs - sebelum.waktuMs;
+  const sekarangM = selang > 0
+    ? sebelum.elevasiM +
+      ((sekarang - sebelum.waktuMs) / selang) * (sesudah.elevasiM - sebelum.elevasiM)
+    : sebelum.elevasiM;
+
+  // Skala: area gambar x 36–232, y 14–176.
+  const { hhwl, msl, llwl } = datumBatang;
+  const vMin = Math.min(llwl, rendah.elevasiM) - 0.25;
+  const vMaks = Math.max(hhwl, tinggi.elevasiM) + 0.25;
+  const y = v => 176 - 162 * (v - vMin) / (vMaks - vMin);
+  const kiri = 36;
+  const kanan = 232;
+
+  // Garis sumbu Y tiap 0,5 m.
+  let sumbu = '';
+  for (let v = Math.ceil(vMin * 2) / 2; v <= vMaks; v += 0.5) {
+    sumbu += `
+      <line x1="${kiri}" x2="${kanan}" y1="${y(v)}" y2="${y(v)}"
+            stroke="#ffffff" stroke-opacity="0.07"/>
+      <text x="${kiri - 5}" y="${y(v) + 3}" text-anchor="end"
+            fill="#afc2d3" font-size="9">${formatBatang.format(v)}</text>`;
+  }
+
+  const garisDatum = (nilai, nama) => `
+    <line x1="${kiri}" x2="${kanan}" y1="${y(nilai)}" y2="${y(nilai)}"
+          stroke="#d5dde8" stroke-opacity="0.65" stroke-dasharray="5 4"/>
+    <text x="${kanan + 5}" y="${y(nilai) + 3}" fill="#d5dde8"
+          font-size="9" font-weight="700">${nama} ${formatBatang.format(nilai)}</text>`;
+
+  const batang = (nilai, x, id) => `
+    <rect x="${x}" y="${y(nilai)}" width="46" height="${176 - y(nilai)}" rx="7"
+          fill="url(#${id})"/>
+    <text x="${x + 23}" y="${y(nilai) + 14}" text-anchor="middle"
+          fill="#ffffff" font-size="10" font-weight="700"
+          stroke="#00000055" stroke-width="2" paint-order="stroke">
+      ${formatBatang.format(nilai)}</text>`;
+
+  const yKini = y(sekarangM);
+
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="grad-tinggi" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#6fd6ff"/><stop offset="1" stop-color="#2563eb"/>
+      </linearGradient>
+      <linearGradient id="grad-rendah" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#d99a00"/>
+      </linearGradient>
+    </defs>
+    ${sumbu}
+    ${batang(tinggi.elevasiM, 62, 'grad-tinggi')}
+    ${batang(rendah.elevasiM, 140, 'grad-rendah')}
+    ${garisDatum(hhwl, 'HHWL')}
+    ${garisDatum(msl, 'MSL')}
+    ${garisDatum(llwl, 'LLWL')}
+    <line x1="${kiri}" x2="${kanan}" y1="${yKini}" y2="${yKini}"
+          stroke="#ff4d6d" stroke-width="2"/>
+    <rect x="${kanan + 2}" y="${yKini - 9}" width="64" height="18" rx="5"
+          fill="#ff4d6d"/>
+    <text x="${kanan + 34}" y="${yKini + 4}" text-anchor="middle"
+          fill="#ffffff" font-size="10" font-weight="700">
+      ${formatBatang.format(sekarangM)} m</text>`;
+}
+
+gambarBatangPasut();
+setInterval(gambarBatangPasut, 60 * 1000);
     let awalGrafik;
     let akhirGrafik;
     let minimum;

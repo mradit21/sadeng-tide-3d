@@ -755,3 +755,151 @@ body.sembunyi-grafik .sadeng-dock { display: none; }
   border-radius: 50%;
   background: var(--c4);
 }
+/* =====================================================================
+   KARTU TERPISAH (panel kiri) + grafik batang pasut harian
+   Tempel di PALING BAWAH style.css
+   ===================================================================== */
+
+/* 1) Wadah panel kiri jadi transparan; tiap bagian menjadi kartunya sendiri */
+#infoPanel {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* 2) Gaya kartu (header, tiap akordeon, Tools) */
+#infoPanel > .sadeng-header,
+#infoPanel > .sadeng-tools,
+#infoPanel > .acc,
+#infoPanel > section > .acc {
+  margin: 0;
+  padding: 0;
+  border: 1px solid #374759;
+  border-left: 1px solid #374759;
+  border-top: 2px solid var(--kartu, var(--c1));
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(14, 28, 52, 0.94), rgba(10, 10, 28, 0.92));
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+#infoPanel > .sadeng-header,
+#infoPanel > .sadeng-tools { padding: 14px; }
+
+#infoPanel > .sadeng-header:hover,
+#infoPanel > .sadeng-tools:hover,
+#infoPanel > .acc:hover,
+#infoPanel > section > .acc:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+}
+
+/* border kiri akordeon lama (berwarna) dinetralkan */
+#infoPanel > .acc,
+#infoPanel > section > .acc,
+#infoPanel .ringkasan-pasut > .acc {
+  border-left: 1px solid #374759 !important;
+}
+
+/* 3) Judul akordeon seperti judul kartu */
+#infoPanel .acc > summary {
+  padding: 12px 14px;
+  color: var(--kartu, var(--c1));
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+#infoPanel .acc[open] > summary { color: var(--kartu, var(--c1)); }
+#infoPanel .acc-body { padding: 0 14px 14px; }
+#infoPanel .acc:hover { background: none; }
+
+/* 4) Warna aksen berganti tiap kartu (urutan kartu di panel kiri) */
+#infoPanel > :nth-child(6n + 1) { --kartu: var(--c1); }
+#infoPanel > :nth-child(6n + 2) { --kartu: var(--c2); }
+#infoPanel > :nth-child(6n + 3) { --kartu: var(--c4); }
+#infoPanel > :nth-child(6n + 4) { --kartu: var(--c5); }
+#infoPanel > :nth-child(6n + 5) { --kartu: var(--c3); }
+#infoPanel > :nth-child(6n + 6) { --kartu: var(--c6); }
+
+/* 5) Kartu Tools: judul sendiri, tanpa garis atas lama */
+#infoPanel > .sadeng-tools {
+  margin-top: 0;
+  border-top: 2px solid var(--kartu, var(--c1));
+}
+
+/* 6) Grafik batang "Pasang surut harian" (panel kanan) */
+.sadeng-batang {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 8px 0 4px;
+  border-radius: 10px;
+  background: rgba(4, 9, 22, 0.6);
+}
+.sadeng-legenda {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 10px;
+  color: #afc2d3;
+  font-size: 0.74rem;
+}
+.sadeng-legenda i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 3px;
+}
+@media (max-width: 1100px) {
+  #infoPanel > .sadeng-header:hover,
+  #infoPanel > .sadeng-tools:hover,
+  #infoPanel > .acc:hover,
+  #infoPanel > section > .acc:hover { transform: none; }
+}
+
+/* =====================================================================
+   FONT: judul & angka = Rajdhani, teks biasa = Inter
+   (butuh <link> Google Fonts di index.html)
+   ===================================================================== */
+body {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+button, input, select, textarea { font-family: inherit; }
+
+#infoPanel h1,
+.sadeng-kartu h2,
+.sadeng-tools h2,
+.sadeng-tools h3,
+.sadeng-dock .dock-grip,
+#infoPanel .acc > summary,
+#toolbar-tampilan button {
+  font-family: 'Rajdhani', 'Inter', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+#infoPanel h1 { font-size: 24px; letter-spacing: 0.02em; }
+#infoPanel .acc > summary,
+.sadeng-kartu h2 { font-size: 0.95rem; }
+
+/* angka besar */
+#sadeng-suhu,
+#sadeng-jam,
+#sadeng-hujan, #sadeng-angin, #sadeng-lembap,
+#sadeng-tekanan, #sadeng-gelombang, #sadeng-surge,
+.sadeng-ekstrem strong,
+.sadeng-pil span,
+#sadeng-status-teks,
+#infoPanel .sadeng-jam strong {
+  font-family: 'Rajdhani', 'Inter', sans-serif;
+  font-weight: 700;
+}
+#sadeng-suhu { font-size: 2.6rem; line-height: 1; }
+.sadeng-ekstrem strong { font-size: 1.35rem; }
+#infoPanel .sadeng-jam strong { font-size: 1.6rem; }
+.sadeng-pil span { font-size: 0.8rem; letter-spacing: 0.06em; }
