@@ -903,3 +903,23 @@ button, input, select, textarea { font-family: inherit; }
 .sadeng-ekstrem strong { font-size: 1.35rem; }
 #infoPanel .sadeng-jam strong { font-size: 1.6rem; }
 .sadeng-pil span { font-size: 0.8rem; letter-spacing: 0.06em; }
+
+/* ===== Skala font: lebih kecil, mendekati referensi ===== */
+
+/* panel kanan: tetapkan ukuran dasar (sebelumnya mewarisi 16px) */
+.sadeng-panel-kanan { font-size: 13px; }
+.sadeng-kartu small { font-size: 11.5px; }
+
+/* judul kartu dan akordeon */
+.sadeng-kartu h2 { font-size: 0.78rem; }
+#infoPanel .acc > summary { font-size: 0.8rem; }
+
+/* angka besar */
+#sadeng-suhu { font-size: 2rem; }
+.sadeng-ekstrem strong { font-size: 1.1rem; }
+#infoPanel .sadeng-jam strong { font-size: 1.35rem; }
+.sadeng-pil span { font-size: 0.68rem; letter-spacing: 0.04em; }
+
+/* teks isi panel kiri */
+#infoPanel p,
+#infoPanel label { font-size: 12.5px; }
