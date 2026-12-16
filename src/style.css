@@ -87,7 +87,7 @@ select {
 }
 
 .hud-btn-mobile {
-  display: none;
+  display: none !important;
   padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid var(--border-subtle);
@@ -870,7 +870,7 @@ button:disabled {
   }
 
   .hud-btn-mobile {
-    display: inline-flex;
+    display: inline-flex !important;
     align-items: center;
     gap: 5px;
     padding: 7px 12px;
@@ -900,7 +900,6 @@ button:disabled {
     border-radius: 12px;
   }
 
-  /* Panel muncul dari bawah (bottom sheet) agar peta 3D tetap terlihat di atas */
   #infoPanel,
   .sadeng-panel-kanan {
     top: auto;
@@ -918,4 +917,328 @@ button:disabled {
   body.hide-kanan .sadeng-panel-kanan {
     display: none;
   }
+}
+
+/* ======================================================
+   MODAL INFO OBJEK SURVEI (GAYA HUD GLASSMORPHISM)
+   ====================================================== */
+.survey-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 40;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  max-height: 82vh;
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-top: 2px solid var(--cyan);
+  border-radius: 14px;
+  padding: 14px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
+  animation: modalPopIn 0.16s ease-out;
+}
+
+.survey-modal[hidden] {
+  display: none;
+}
+
+@keyframes modalPopIn {
+  from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.survey-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.survey-modal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.survey-badge-id {
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: var(--cyan);
+  font-family: 'Rajdhani', monospace;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 4px 8px;
+  border-radius: 7px;
+}
+
+.survey-modal-header h2 {
+  margin: 0;
+  font-family: 'Rajdhani', 'Inter', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.15;
+}
+
+.survey-modal-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.survey-close-btn {
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.survey-close-btn:hover {
+  background: rgba(244, 63, 94, 0.25);
+  color: #ffffff;
+  border-color: #f43f5e;
+}
+
+.survey-photo-wrap {
+  position: relative;
+  margin-top: 12px;
+  height: 175px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-plot);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.survey-photo-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: zoom-in;
+  transition: transform 0.2s ease;
+}
+
+.survey-photo-wrap img:hover {
+  transform: scale(1.03);
+}
+
+.survey-zoom-hint {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(10, 16, 30, 0.78);
+  border: 1px solid var(--border-subtle);
+  color: #f8fafc;
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+.survey-no-photo {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.survey-photo-nav {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(10, 16, 30, 0.85);
+  border: 1px solid var(--border-subtle);
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: #f8fafc;
+}
+
+.survey-photo-nav button {
+  background: none;
+  border: none;
+  color: var(--cyan);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 3px;
+}
+
+.survey-desc {
+  margin: 10px 0 0;
+  padding: 9px 11px;
+  background: var(--bg-nested);
+  border-left: 3px solid var(--cyan);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+/* ======================================================
+   LIGHTBOX ZOOM GALERI FOTO LAYAR PENUH
+   ====================================================== */
+.photo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(5, 8, 16, 0.90);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 28px;
+  animation: fadeInLightbox 0.16s ease-out;
+}
+
+.photo-lightbox[hidden] {
+  display: none;
+}
+
+@keyframes fadeInLightbox {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.lightbox-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lightbox-topbar h3 {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.lightbox-close-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.lightbox-close-btn:hover {
+  background: rgba(244, 63, 94, 0.45);
+  border-color: #f43f5e;
+}
+
+.lightbox-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 0;
+  margin: 12px 0;
+}
+
+.lightbox-nav-btn {
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.lightbox-nav-btn:hover {
+  background: rgba(56, 189, 248, 0.25);
+  border-color: var(--cyan);
+}
+
+.lightbox-img-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 78vw;
+  max-height: 72vh;
+}
+
+.lightbox-img-box img {
+  max-width: 100%;
+  max-height: 72vh;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+  object-fit: contain;
+}
+
+.lightbox-counter {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(10, 16, 30, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 6px;
+}
+
+.lightbox-thumbs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.lightbox-thumb-item {
+  padding: 0;
+  width: 68px;
+  height: 48px;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: #0f172a;
+  cursor: pointer;
+  opacity: 0.6;
+  flex-shrink: 0;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.lightbox-thumb-item:hover {
+  opacity: 0.9;
+}
+
+.lightbox-thumb-item.aktif {
+  opacity: 1;
+  border-color: var(--cyan);
+}
+
+.lightbox-thumb-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }

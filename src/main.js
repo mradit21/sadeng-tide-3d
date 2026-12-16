@@ -36,6 +36,11 @@ import {
   BoundingSphere,
   HeadingPitchRange,
   PostProcessStage,
+  CustomDataSource,
+  ScreenSpaceEventHandler,
+  ScreenSpaceEventType,
+  defined,
+  NearFarScalar,
 } from 'cesium';
 
 function tampilkanErrorLayar(judul, pesan) {
@@ -75,6 +80,7 @@ const BUILDINGS_URL = `${import.meta.env.BASE_URL}data/sadeng_bangunan_overture.
 const BUILDING_FALLBACK_HEIGHT_M = 3;
 const CONTOURS_URL = `${import.meta.env.BASE_URL}data/sadeng_kontur.geojson`;
 const ROADS_URL = `${import.meta.env.BASE_URL}data/sadeng_jalan_lebar.geojson`;
+const SURVEY_OBJECTS_URL = `${import.meta.env.BASE_URL}data/sadeng_objek_survei.geojson`;
 
 const ROAD_GROUPS = [
   { nama: 'setapak', kelas: ['footway', 'path'], warna: '#d9cfb4' },
@@ -112,7 +118,7 @@ const longitude = 110.7979833;
 const latitude = -8.1901944;
 
 // ======================================================
-// 2. STRUKTUR UI 2 PANEL + HUD TENGAH
+// 2. STRUKTUR UI 2 PANEL + HUD TENGAH + MODAL & LIGHTBOX
 // ======================================================
 const rootApp = document.querySelector('#app') || document.body;
 rootApp.innerHTML = `
@@ -269,6 +275,14 @@ rootApp.innerHTML = `
           </label>
         </div>
         <p class="hint-text" id="roadsStatus" role="status"></p>
+
+        <div class="layer-row">
+          <label class="chk-label">
+            <input type="checkbox" id="surveyToggle" checked disabled>
+            <span>Objek Survei & Pinpoint</span>
+          </label>
+        </div>
+        <p class="hint-text" id="surveyStatus" role="status"></p>
       </div>
     </section>
 
@@ -540,6 +554,46 @@ rootApp.innerHTML = `
       </p>
     </section>
   </aside>
+
+  <!-- ================= MODAL INFO OBJEK SURVEI ================= -->
+  <div id="sadeng-survey-modal" class="survey-modal" hidden role="dialog" aria-modal="true" aria-labelledby="survey-modal-title">
+    <div class="survey-modal-header">
+      <div class="survey-modal-title-group">
+        <span class="survey-badge-id" id="survey-modal-id">B01</span>
+        <div>
+          <h2 id="survey-modal-title">Nama Objek</h2>
+          <span class="survey-modal-sub" id="survey-modal-jenis">Jenis Objek</span>
+        </div>
+      </div>
+      <button type="button" id="survey-modal-close" class="survey-close-btn" aria-label="Tutup">✕</button>
+    </div>
+
+    <div class="survey-photo-wrap" id="survey-photo-wrap"></div>
+
+    <p class="survey-desc" id="survey-modal-desc"></p>
+
+    <div class="sub-label" style="margin-top: 12px; margin-bottom: 6px;">ATRIBUT OBJEK SURVEI</div>
+    <dl class="kv-table" id="survey-modal-attrs"></dl>
+  </div>
+
+  <!-- ================= LIGHTBOX ZOOM FOTO LAYAR PENUH ================= -->
+  <div id="sadeng-photo-lightbox" class="photo-lightbox" hidden role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-topbar">
+      <h3 id="lightbox-title">Nama Objek</h3>
+      <button type="button" id="lightbox-close" class="lightbox-close-btn" aria-label="Tutup galeri">✕</button>
+    </div>
+
+    <div class="lightbox-stage">
+      <button type="button" id="lightbox-prev" class="lightbox-nav-btn" aria-label="Foto sebelumnya">‹</button>
+      <div class="lightbox-img-box">
+        <img id="lightbox-img" src="" alt="Foto objek survei diperbesar">
+        <span id="lightbox-counter" class="lightbox-counter">1 / 1</span>
+      </div>
+      <button type="button" id="lightbox-next" class="lightbox-nav-btn" aria-label="Foto berikutnya">›</button>
+    </div>
+
+    <div class="lightbox-thumbs" id="lightbox-thumbs"></div>
+  </div>
 `;
 
 // ======================================================
@@ -1463,6 +1517,358 @@ async function loadRoads() {
 }
 
 // ======================================================
+// 8e. MEMUAT TITIK OBJEK SURVEI, PINPOINT & LIGHTBOX GALERI
+// ======================================================
+function buatPinpointMinimalis(nama, warnaTanda = null, tinggiTangkai = 14) {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+
+  // Perkecil font & padding supaya tidak gampang bertumpuk
+  const font = "600 9.5px 'Inter', system-ui, sans-serif";
+  ctx.font = font;
+  const textWidth = ctx.measureText(nama).width;
+
+  const padX = 7;
+  const boxH = 18;
+  const arrowH = 4;
+  const stemH = tinggiTangkai;
+  const width = Math.ceil(textWidth + padX * 2 + 4);
+  const height = boxH + arrowH + stemH + 4;
+
+  const dpr = 2;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.scale(dpr, dpr);
+
+  let accent = '#38bdf8';
+  if (warnaTanda === 'hijau') accent = '#3ddc97';
+  if (warnaTanda === 'merah') accent = '#f43f5e';
+
+  const x = 2;
+  const y = 2;
+  const w = width - 4;
+  const r = 4;
+
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, boxH, r);
+  ctx.fillStyle = 'rgba(11, 18, 34, 0.90)';
+  ctx.fill();
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = accent;
+  ctx.stroke();
+
+  const cx = width / 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 3.5, y + boxH);
+  ctx.lineTo(cx + 3.5, y + boxH);
+  ctx.lineTo(cx, y + boxH + arrowH);
+  ctx.closePath();
+  ctx.fillStyle = accent;
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(cx, y + boxH + arrowH);
+  ctx.lineTo(cx, y + boxH + arrowH + stemH);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, y + boxH + arrowH + stemH, 1.8, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+
+  ctx.font = font;
+  ctx.fillStyle = '#f8fafc';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(nama, cx, y + boxH / 2 + 0.5);
+
+  return canvas;
+}
+
+// Offset vertikal (meter) tambahan khusus untuk objek yang berdekatan agar tidak numpuk
+const OFFSET_STAGGER_M = {
+  B01: 2.0,  // Stasiun Pasut BIG
+  B02: 7.0,  // Gedung SAR Lama (dinaikkan)
+  B03: 11.5, // Gedung SAR Baru (paling tinggi)
+  B04: 3.5,  // Polisi Air (lebih rendah)
+  B05: 3.0,  // TPI
+  B06: 4.5,  // Gedung Syahbandar
+  B07: 5.0,  // Cold Storage
+  PSR: 1.5,  // Pasar Ikan
+  BWTR: 2.0, // Breakwater
+  M01: 3.5,  // Mercusuar Hijau
+  M02: 3.5,  // Mercusuar Merah 1
+  M03: 3.5,  // Mercusuar Merah 2
+};
+
+// State untuk Lightbox Galeri Layar Penuh
+let lightboxState = {
+  judul: '',
+  fotoList: [],
+  idx: 0,
+};
+
+function renderLightbox() {
+  const lb = document.querySelector('#sadeng-photo-lightbox');
+  if (!lb || lightboxState.fotoList.length === 0) return;
+
+  const { judul, fotoList, idx } = lightboxState;
+  document.querySelector('#lightbox-title').textContent = judul;
+  document.querySelector('#lightbox-img').src = fotoList[idx];
+  document.querySelector('#lightbox-counter').textContent = `${idx + 1} / ${fotoList.length}`;
+
+  const btnPrev = document.querySelector('#lightbox-prev');
+  const btnNext = document.querySelector('#lightbox-next');
+  if (btnPrev) btnPrev.style.visibility = fotoList.length > 1 ? 'visible' : 'hidden';
+  if (btnNext) btnNext.style.visibility = fotoList.length > 1 ? 'visible' : 'hidden';
+
+  const thumbsWrap = document.querySelector('#lightbox-thumbs');
+  if (thumbsWrap) {
+    thumbsWrap.innerHTML = fotoList
+      .map((src, i) => `
+        <button type="button" class="lightbox-thumb-item ${i === idx ? 'aktif' : ''}" data-idx="${i}">
+          <img src="${src}" alt="Thumbnail ${i + 1}">
+        </button>
+      `)
+      .join('');
+
+    thumbsWrap.querySelectorAll('.lightbox-thumb-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        lightboxState.idx = Number(btn.dataset.idx);
+        renderLightbox();
+      });
+    });
+  }
+}
+
+function bukaLightboxFoto(judul, fotoList, startIdx = 0) {
+  const lb = document.querySelector('#sadeng-photo-lightbox');
+  if (!lb || !fotoList || fotoList.length === 0) return;
+
+  lightboxState = {
+    judul: judul || 'Dokumentasi Survei',
+    fotoList,
+    idx: startIdx,
+  };
+  renderLightbox();
+  lb.hidden = false;
+}
+
+function tutupLightboxFoto() {
+  const lb = document.querySelector('#sadeng-photo-lightbox');
+  if (lb) lb.hidden = true;
+}
+
+document.querySelector('#lightbox-close')?.addEventListener('click', tutupLightboxFoto);
+document.querySelector('#lightbox-prev')?.addEventListener('click', () => {
+  if (lightboxState.fotoList.length <= 1) return;
+  lightboxState.idx = (lightboxState.idx - 1 + lightboxState.fotoList.length) % lightboxState.fotoList.length;
+  renderLightbox();
+});
+document.querySelector('#lightbox-next')?.addEventListener('click', () => {
+  if (lightboxState.fotoList.length <= 1) return;
+  lightboxState.idx = (lightboxState.idx + 1) % lightboxState.fotoList.length;
+  renderLightbox();
+});
+
+document.querySelector('#sadeng-photo-lightbox')?.addEventListener('click', (e) => {
+  if (e.target.id === 'sadeng-photo-lightbox' || e.target.classList.contains('lightbox-stage')) {
+    tutupLightboxFoto();
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  const lb = document.querySelector('#sadeng-photo-lightbox');
+  if (!lb || lb.hidden) return;
+  if (e.key === 'Escape') tutupLightboxFoto();
+  if (e.key === 'ArrowLeft' && lightboxState.fotoList.length > 1) {
+    lightboxState.idx = (lightboxState.idx - 1 + lightboxState.fotoList.length) % lightboxState.fotoList.length;
+    renderLightbox();
+  }
+  if (e.key === 'ArrowRight' && lightboxState.fotoList.length > 1) {
+    lightboxState.idx = (lightboxState.idx + 1) % lightboxState.fotoList.length;
+    renderLightbox();
+  }
+});
+
+function bukaModalSurvei(props, lon, lat) {
+  const modal = document.querySelector('#sadeng-survey-modal');
+  if (!modal) return;
+
+  document.querySelector('#survey-modal-id').textContent = props.id || '-';
+  document.querySelector('#survey-modal-title').textContent = props.nama || 'Objek Survei';
+  document.querySelector('#survey-modal-jenis').textContent = props.jenis || props.kategori || '';
+  document.querySelector('#survey-modal-desc').textContent = props.keterangan || 'Tidak ada keterangan.';
+
+  const photoWrap = document.querySelector('#survey-photo-wrap');
+  const rawFoto = props.foto ? String(props.foto).trim() : '';
+  const fotoList = rawFoto
+    ? rawFoto.split(';').map(f => `${import.meta.env.BASE_URL}foto/${f.trim()}`).filter(Boolean)
+    : [];
+
+  let idxFoto = 0;
+  const renderFoto = () => {
+    if (fotoList.length === 0) {
+      photoWrap.innerHTML = `<div class="survey-no-photo">Tidak ada dokumentasi foto</div>`;
+      return;
+    }
+    const navHtml = fotoList.length > 1
+      ? `<div class="survey-photo-nav">
+           <button type="button" id="survey-prev-foto">‹</button>
+           <span>${idxFoto + 1} / ${fotoList.length}</span>
+           <button type="button" id="survey-next-foto">›</button>
+         </div>`
+      : `<div class="survey-photo-nav"><span>1 / 1</span></div>`;
+
+    photoWrap.innerHTML = `
+      <img id="survey-preview-img" src="${fotoList[idxFoto]}" alt="${props.nama}" title="Klik untuk memperbesar foto" onerror="this.style.display='none';this.parentElement.innerHTML='<div class=\\'survey-no-photo\\'>Foto belum tersedia di /public/foto/</div>'">
+      <span class="survey-zoom-hint">🔍 Perbesar</span>
+      ${navHtml}
+    `;
+
+    photoWrap.querySelector('#survey-preview-img')?.addEventListener('click', () => {
+      bukaLightboxFoto(props.nama, fotoList, idxFoto);
+    });
+
+    photoWrap.querySelector('#survey-prev-foto')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      idxFoto = (idxFoto - 1 + fotoList.length) % fotoList.length;
+      renderFoto();
+    });
+    photoWrap.querySelector('#survey-next-foto')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      idxFoto = (idxFoto + 1) % fotoList.length;
+      renderFoto();
+    });
+  };
+  renderFoto();
+
+  const attrsEl = document.querySelector('#survey-modal-attrs');
+  const barisAtribut = [
+    ['Kategori', props.kategori || '-'],
+    ['Tinggi Terukur', props.tinggi_m !== null && props.tinggi_m !== undefined ? `${props.tinggi_m} m` : '-'],
+    ['Sumber Tinggi', props.sumber_tinggi || '-'],
+    ['Tanggal Survei', props.tanggal || '-'],
+    ['Koordinat', `${lat.toFixed(6)}, ${lon.toFixed(6)}`],
+    ...(props.warna_tanda ? [['Warna Tanda', props.warna_tanda]] : []),
+  ];
+
+  attrsEl.innerHTML = barisAtribut
+    .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`)
+    .join('');
+
+  modal.hidden = false;
+}
+
+document.querySelector('#survey-modal-close')?.addEventListener('click', () => {
+  const modal = document.querySelector('#sadeng-survey-modal');
+  if (modal) modal.hidden = true;
+});
+
+async function loadSurveyObjects() {
+  const toggle = document.querySelector('#surveyToggle');
+  const status = document.querySelector('#surveyStatus');
+  if (!toggle || !status) return;
+
+  try {
+    const respons = await fetch(SURVEY_OBJECTS_URL);
+    if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
+    const geojson = await respons.json();
+
+    const fiturTitik = (geojson.features ?? []).filter(f => f.geometry?.type === 'Point');
+
+    const titikCarto = fiturTitik.map(f => {
+      const [lon, lat] = f.geometry.coordinates;
+      return Cartographic.fromDegrees(lon, lat);
+    });
+
+    if (viewer.terrainProvider && titikCarto.length > 0) {
+      try {
+        await sampleTerrainMostDetailed(viewer.terrainProvider, titikCarto);
+      } catch (_) {
+        // Gunakan fallback jika terrain belum siap
+      }
+    }
+
+    const surveySource = new CustomDataSource('sadeng_objek_survei');
+
+    fiturTitik.forEach((fitur, idx) => {
+      const props = fitur.properties ?? {};
+      const [lon, lat] = fitur.geometry.coordinates;
+      const elevTanah = Number.isFinite(titikCarto[idx]?.height)
+        ? titikCarto[idx].height
+        : tideZeroEllipsoidM;
+
+      const isLaut = props.kategori === 'mercusuar' || props.kategori === 'breakwater';
+      const extraStagger = OFFSET_STAGGER_M[props.id] ?? 2.0;
+
+      const tinggiBangunanM = Number.isFinite(Number(props.tinggi_m)) && props.tinggi_m !== null
+        ? Number(props.tinggi_m)
+        : 3.0;
+
+      const tinggiTangkaiPx = isLaut ? 18 : (extraStagger > 6 ? 26 : 14);
+
+      const posisiDinamis = isLaut
+        ? new CallbackProperty(() => {
+            const z = Math.max(elevTanah, tinggiAirTampilM) + 0.6;
+            return Cartesian3.fromDegrees(lon, lat, z);
+          }, false)
+        : new CallbackProperty(() => {
+            const z = Math.max(elevTanah, tinggiAirTampilM) + tinggiBangunanM + extraStagger + 4.0;
+            return Cartesian3.fromDegrees(lon, lat, z);
+          }, false);
+
+      surveySource.entities.add({
+        id: `survei_${props.id}`,
+        name: props.nama,
+        position: posisiDinamis,
+        billboard: {
+          image: buatPinpointMinimalis(props.nama, props.warna_tanda, tinggiTangkaiPx),
+          verticalOrigin: VerticalOrigin.BOTTOM,
+          heightReference: HeightReference.NONE,
+          scaleByDistance: new NearFarScalar(150, 0.78, 1200, 0.48),
+          // 2. Kembalikan ke INFINITY agar tidak pernah terpotong air/terrain
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        },
+        properties: {
+          surveyProps: props,
+          surveyLon: lon,
+          surveyLat: lat,
+        },
+      });
+    });
+
+    await viewer.dataSources.add(surveySource);
+
+    const handler = new ScreenSpaceEventHandler(viewer.scene.canvas);
+    handler.setInputAction((movement) => {
+      const picked = viewer.scene.pick(movement.position);
+      if (defined(picked) && picked.id?.properties?.surveyProps) {
+        const props = picked.id.properties.surveyProps.getValue();
+        const lon = picked.id.properties.surveyLon.getValue();
+        const lat = picked.id.properties.surveyLat.getValue();
+        bukaModalSurvei(props, lon, lat);
+      }
+    }, ScreenSpaceEventType.LEFT_CLICK);
+
+    toggle.checked = true;
+    toggle.disabled = false;
+    toggle.addEventListener('change', () => {
+      surveySource.show = toggle.checked;
+      viewer.scene.requestRender();
+    });
+
+    status.textContent = `${surveySource.entities.values.length} titik survei aktif (klik label untuk info & foto).`;
+  } catch (error) {
+    if (viewer.isDestroyed()) return;
+    status.textContent = 'Objek survei gagal dimuat.';
+    console.error('Gagal memuat sadeng_objek_survei.geojson:', error);
+  }
+}
+
+// ======================================================
 // 9. MENJALANKAN PEMUATAN DATA
 // ======================================================
 async function sinkronkanTerrainDanTurunan(key) {
@@ -1484,6 +1890,7 @@ sinkronkanTerrainDanTurunan(DEFAULT_TERRAIN_KEY);
 loadOrthophoto();
 loadContours();
 loadRoads();
+loadSurveyObjects();
 
 // ======================================================
 // 9b. PENGATURAN ACUAN TINGGI AIR
