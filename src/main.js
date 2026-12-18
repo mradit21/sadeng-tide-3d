@@ -43,6 +43,27 @@ import {
   NearFarScalar,
 } from 'cesium';
 
+// ======================================================
+// 0. HELPER UMUM
+// ======================================================
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const tulis = (el, teks) => { if (el && el.textContent !== teks) el.textContent = teks; };
+const isi = (sel, teks) => tulis($(sel), teks);
+const kunci = (daftar, nilai) => daftar.forEach((el) => { el.disabled = nilai; });
+
+const formatAngka = {};
+const fmt = (v, d = 3) => (Number.isFinite(v)
+  ? (formatAngka[d] ??= new Intl.NumberFormat('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d })).format(v)
+  : '—');
+const satuan = (v, d, u) => (Number.isFinite(v) ? `${fmt(v, d)} ${u}` : '—');
+
+async function ambilJson(url) {
+  const respons = await fetch(url);
+  if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
+  return respons.json();
+}
+
 function tampilkanErrorLayar(judul, pesan) {
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;inset:20px;z-index:99999;background:#450a0a;color:#fecaca;padding:20px;border-radius:12px;font-family:monospace;font-size:13px;overflow:auto;border:2px solid #ef4444;';
@@ -53,7 +74,6 @@ function tampilkanErrorLayar(judul, pesan) {
 window.addEventListener('error', (e) => {
   tampilkanErrorLayar('ERROR RUNTIME', `${e.message}<br><small>${e.filename}:${e.lineno}</small>`);
 });
-
 window.addEventListener('unhandledrejection', (e) => {
   tampilkanErrorLayar('ERROR PROMISE', e.reason?.message || String(e.reason));
 });
@@ -61,13 +81,14 @@ window.addEventListener('unhandledrejection', (e) => {
 // ======================================================
 // 1. KONFIGURASI
 // ======================================================
+const BASE = import.meta.env.BASE_URL;
+const OSM_URL = 'https://tile.openstreetmap.org/';
+
 const TIDE_ZERO_DEFAULT_M = 25.18;
 let tideZeroEllipsoidM = TIDE_ZERO_DEFAULT_M;
 const pendengarAcuanTinggi = [];
 
-function tinggiAirElipsoidM(prediksiRelM) {
-  return tideZeroEllipsoidM + prediksiRelM;
-}
+const tinggiAirElipsoidM = (prediksiRelM) => tideZeroEllipsoidM + prediksiRelM;
 
 const TERRAIN_OPTIONS = {
   biasa: { id: 6110338, label: 'DEMNAS' },
@@ -76,11 +97,11 @@ const TERRAIN_OPTIONS = {
 const DEFAULT_TERRAIN_KEY = 'biasa';
 const ORTHOPHOTO_ASSET_ID = 6110740;
 
-const BUILDINGS_URL = `${import.meta.env.BASE_URL}data/sadeng_bangunan_overture.geojson`;
+const BUILDINGS_URL = `${BASE}data/sadeng_bangunan_overture.geojson`;
 const BUILDING_FALLBACK_HEIGHT_M = 3;
-const CONTOURS_URL = `${import.meta.env.BASE_URL}data/sadeng_kontur.geojson`;
-const ROADS_URL = `${import.meta.env.BASE_URL}data/sadeng_jalan_lebar.geojson`;
-const SURVEY_OBJECTS_URL = `${import.meta.env.BASE_URL}data/sadeng_objek_survei.geojson`;
+const CONTOURS_URL = `${BASE}data/sadeng_kontur.geojson`;
+const ROADS_URL = `${BASE}data/sadeng_jalan_lebar.geojson`;
+const SURVEY_OBJECTS_URL = `${BASE}data/sadeng_objek_survei.geojson`;
 
 const ROAD_GROUPS = [
   { nama: 'setapak', kelas: ['footway', 'path'], warna: '#d9cfb4' },
@@ -100,22 +121,38 @@ const TIDAL_DATUM_LEVELS = [
   { key: 'LLWL', label: 'LLWL', color: '#60a5fa', defaultRel: -1.26 },
   { key: 'CD', label: 'Chart datum', color: '#a78bfa', defaultRel: -1.43 },
 ];
-
-const datumValuesRelM = Object.fromEntries(
-  TIDAL_DATUM_LEVELS.map(d => [d.key, d.defaultRel]),
-);
-
-function tanpaTitikPenutup(cincin) {
-  const awal = cincin[0];
-  const akhir = cincin[cincin.length - 1];
-  const tertutup = awal[0] === akhir[0] && awal[1] === akhir[1];
-  return tertutup ? cincin.slice(0, -1) : cincin;
-}
+const datumValuesRelM = Object.fromEntries(TIDAL_DATUM_LEVELS.map((d) => [d.key, d.defaultRel]));
 
 Ion.defaultAccessToken = import.meta.env.VITE_CESIUM_ION_TOKEN;
 
 const longitude = 110.7979833;
 const latitude = -8.1901944;
+
+// ---- helper geometri GeoJSON (dipakai bangunan & jalan) ----
+const tanpaTitikPenutup = (cincin) => {
+  const awal = cincin[0];
+  const akhir = cincin[cincin.length - 1];
+  return awal[0] === akhir[0] && awal[1] === akhir[1] ? cincin.slice(0, -1) : cincin;
+};
+const derajat = (cincin) => Cartesian3.fromDegreesArray(cincin.flat());
+const hierarki = (luar, lubang) => new PolygonHierarchy(
+  derajat(luar),
+  lubang.map((l) => new PolygonHierarchy(derajat(l))),
+);
+
+function* poligonGeoJson(geojson) {
+  for (const fitur of geojson.features ?? []) {
+    const geom = fitur.geometry;
+    if (!geom) continue;
+    const kumpulan = geom.type === 'Polygon' ? [geom.coordinates]
+      : geom.type === 'MultiPolygon' ? geom.coordinates : [];
+    for (const [luar, ...lubang] of kumpulan) {
+      const cincinLuar = tanpaTitikPenutup(luar);
+      if (cincinLuar.length < 3) continue;
+      yield { fitur, luar: cincinLuar, lubang: lubang.map(tanpaTitikPenutup).filter((l) => l.length >= 3) };
+    }
+  }
+}
 
 // ======================================================
 // 2. STRUKTUR UI 2 PANEL + HUD TENGAH + MODAL & LIGHTBOX
@@ -600,33 +637,27 @@ rootApp.innerHTML = `
 // JAM WIB HEADER
 // ======================================================
 const formatJamHeader = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit', minute: '2-digit', second: '2-digit',
-  timeZone: 'Asia/Jakarta',
+  hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Jakarta',
 });
 const formatTanggalHeader = new Intl.DateTimeFormat('id-ID', {
-  weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
-  timeZone: 'Asia/Jakarta',
+  weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta',
 });
+const elJam = $('#sadeng-jam');
+const elTanggal = $('#sadeng-tanggal');
 
 function perbaruiJamHeader() {
   const sekarang = new Date();
-  const jam = document.querySelector('#sadeng-jam');
-  const tanggal = document.querySelector('#sadeng-tanggal');
-  if (jam) jam.textContent = formatJamHeader.format(sekarang);
-  if (tanggal) tanggal.textContent = `${formatTanggalHeader.format(sekarang)} WIB`;
+  tulis(elJam, formatJamHeader.format(sekarang));
+  tulis(elTanggal, `${formatTanggalHeader.format(sekarang)} WIB`);
 }
 perbaruiJamHeader();
 setInterval(perbaruiJamHeader, 1000);
 
 // ======================================================
-// 3. MEMBUAT VIEWER CESIUM
+// 3. VIEWER CESIUM
 // ======================================================
 const viewer = new Viewer('cesiumContainer', {
-  baseLayer: new ImageryLayer(
-    new OpenStreetMapImageryProvider({
-      url: 'https://tile.openstreetmap.org/',
-    }),
-  ),
+  baseLayer: new ImageryLayer(new OpenStreetMapImageryProvider({ url: OSM_URL })),
   baseLayerPicker: false,
   geocoder: false,
   animation: false,
@@ -638,9 +669,16 @@ const viewer = new Viewer('cesiumContainer', {
   selectionIndicator: false,
 });
 
-// ======================================================
-// HUD ATAS (FPS) & HUD BAWAH (KAMERA)
-// ======================================================
+// ---- HUD atas (FPS) & bawah (kamera) ----
+const hud = {
+  fps: $('#sadeng-fps'),
+  ms: $('#sadeng-ms'),
+  stat: $('#sadeng-perf-status'),
+  heading: $('#hud-heading'),
+  pitch: $('#hud-pitch'),
+  height: $('#hud-height'),
+  water: $('#hud-water'),
+};
 let frameCount = 0;
 let lastFpsTime = performance.now();
 
@@ -649,36 +687,31 @@ viewer.scene.postRender.addEventListener(() => {
   const now = performance.now();
   if (now - lastFpsTime >= 500) {
     const fps = Math.round((frameCount * 1000) / (now - lastFpsTime));
-    const ms = (1000 / Math.max(1, fps)).toFixed(1);
-    const fpsEl = document.querySelector('#sadeng-fps');
-    const msEl = document.querySelector('#sadeng-ms');
-    const statEl = document.querySelector('#sadeng-perf-status');
-    if (fpsEl) fpsEl.textContent = `${fps} FPS`;
-    if (msEl) msEl.textContent = `${ms} ms`;
-    if (statEl) {
-      statEl.textContent = fps >= 45 ? 'LANCAR' : fps >= 25 ? 'SEDANG' : 'BERAT';
-      statEl.style.color = fps >= 45 ? '#3ddc97' : fps >= 25 ? '#fbbf24' : '#ff4d6d';
-    }
+    tulis(hud.fps, `${fps} FPS`);
+    tulis(hud.ms, `${(1000 / Math.max(1, fps)).toFixed(1)} ms`);
+    tulis(hud.stat, fps >= 45 ? 'LANCAR' : fps >= 25 ? 'SEDANG' : 'BERAT');
+    hud.stat.style.color = fps >= 45 ? '#3ddc97' : fps >= 25 ? '#fbbf24' : '#ff4d6d';
     frameCount = 0;
     lastFpsTime = now;
   }
 
   const cam = viewer.camera;
-  const hEl = document.querySelector('#hud-heading');
-  const pEl = document.querySelector('#hud-pitch');
-  const altEl = document.querySelector('#hud-height');
-  if (hEl) hEl.textContent = `${Math.round(CesiumMath.toDegrees(cam.heading))}°`;
-  if (pEl) pEl.textContent = `${Math.round(CesiumMath.toDegrees(cam.pitch))}°`;
-  if (altEl && cam.positionCartographic) {
-    altEl.textContent = `${cam.positionCartographic.height.toFixed(1)} m`;
-  }
+  tulis(hud.heading, `${Math.round(CesiumMath.toDegrees(cam.heading))}°`);
+  tulis(hud.pitch, `${Math.round(CesiumMath.toDegrees(cam.pitch))}°`);
+  if (cam.positionCartographic) tulis(hud.height, `${cam.positionCartographic.height.toFixed(1)} m`);
 });
 
 // ======================================================
 // 4. PILIHAN BASEMAP (RADIO)
 // ======================================================
-const basemapRadios = document.querySelectorAll('input[name="basemapRadio"]');
-const basemapStatus = document.querySelector('#basemapStatus');
+const basemapRadios = $$('input[name="basemapRadio"]');
+const basemapStatus = $('#basemapStatus');
+const BASEMAP_PROVIDER = {
+  osm: () => new OpenStreetMapImageryProvider({ url: OSM_URL }),
+  esri: () => ArcGisMapServerImageryProvider.fromUrl(
+    'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer',
+  ),
+};
 
 let activeBasemap = viewer.imageryLayers.get(0);
 let activeBasemapName = 'osm';
@@ -688,21 +721,11 @@ basemapRadios.forEach((radio) => {
     if (!radio.checked) return;
     const selected = radio.value;
 
-    basemapRadios.forEach(r => { r.disabled = true; });
+    kunci(basemapRadios, true);
     basemapStatus.textContent = 'Memuat peta dasar…';
 
     try {
-      let provider;
-      if (selected === 'esri') {
-        provider = await ArcGisMapServerImageryProvider.fromUrl(
-          'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer',
-        );
-      } else {
-        provider = new OpenStreetMapImageryProvider({
-          url: 'https://tile.openstreetmap.org/',
-        });
-      }
-
+      const provider = await BASEMAP_PROVIDER[selected]();
       if (viewer.isDestroyed()) return;
 
       const newBasemap = viewer.imageryLayers.addImageryProvider(provider, 0);
@@ -713,13 +736,11 @@ basemapRadios.forEach((radio) => {
       basemapStatus.textContent = '';
     } catch (error) {
       if (viewer.isDestroyed()) return;
-      document.querySelector(`input[name="basemapRadio"][value="${activeBasemapName}"]`).checked = true;
+      $(`input[name="basemapRadio"][value="${activeBasemapName}"]`).checked = true;
       basemapStatus.textContent = 'Gagal memuat basemap. Peta sebelumnya dipertahankan.';
       console.error('Gagal mengganti basemap:', error);
     } finally {
-      if (!viewer.isDestroyed()) {
-        basemapRadios.forEach(r => { r.disabled = false; });
-      }
+      if (!viewer.isDestroyed()) kunci(basemapRadios, false);
     }
   });
 });
@@ -730,17 +751,11 @@ basemapRadios.forEach((radio) => {
 viewer.entities.add({
   name: 'Lokasi Stasiun Pasut Sadeng',
   position: Cartesian3.fromDegrees(longitude, latitude),
-  point: {
-    pixelSize: 12,
-    color: Color.YELLOW,
-    outlineColor: Color.BLACK,
-    outlineWidth: 2,
-  },
+  point: { pixelSize: 12, color: Color.YELLOW, outlineColor: Color.BLACK, outlineWidth: 2 },
 });
 viewer.scene.globe.depthTestAgainstTerrain = true;
 
 let tinggiAirTampilM = tinggiAirElipsoidM(0);
-let alphaAirTampil = 0.40;
 
 const permukaanAirSadeng = viewer.entities.add({
   name: 'Simulasi pasut Sadeng · acuan tinggi sementara',
@@ -757,9 +772,8 @@ const permukaanAirSadeng = viewer.entities.add({
   },
 });
 
-const waterToggle = document.querySelector('#waterToggle');
-const waterOpacity = document.querySelector('#waterOpacity');
-const waterVal = document.querySelector('#waterVal');
+const waterToggle = $('#waterToggle');
+const waterOpacity = $('#waterOpacity');
 
 waterToggle?.addEventListener('change', () => {
   permukaanAirSadeng.show = waterToggle.checked;
@@ -767,23 +781,22 @@ waterToggle?.addEventListener('change', () => {
 });
 
 waterOpacity?.addEventListener('input', () => {
-  alphaAirTampil = Number(waterOpacity.value);
-  if (waterVal) waterVal.textContent = alphaAirTampil.toFixed(2);
-  permukaanAirSadeng.polygon.material = Color.DEEPSKYBLUE.withAlpha(alphaAirTampil);
+  const alpha = Number(waterOpacity.value);
+  isi('#waterVal', alpha.toFixed(2));
+  permukaanAirSadeng.polygon.material = Color.DEEPSKYBLUE.withAlpha(alpha);
   viewer.scene.requestRender();
 });
 
 // ======================================================
 // 5b. KONTUR KOMPONEN PASUT (TIDAL DATUM ISOLINES)
 // ======================================================
-const datumTreeList = document.querySelector('#datumTreeList');
-const datumAllToggle = document.querySelector('#datumAllToggle');
-const datumContourStatus = document.querySelector('#datumContourStatus');
+const datumTreeList = $('#datumTreeList');
+const datumAllToggle = $('#datumAllToggle');
+const datumContourStatus = $('#datumContourStatus');
 
-const formatDatumVal = v => `${v >= 0 ? '+' : ''}${v.toFixed(2)} m`;
+const formatDatumVal = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)} m`;
 
-if (datumTreeList) {
-  datumTreeList.innerHTML = TIDAL_DATUM_LEVELS.map(d => `
+datumTreeList.innerHTML = TIDAL_DATUM_LEVELS.map((d) => `
     <div class="datum-item">
       <label class="chk-label">
         <input type="checkbox" class="datum-chk" data-key="${d.key}">
@@ -793,7 +806,6 @@ if (datumTreeList) {
       <span class="datum-val" id="datum-val-${d.key}">${formatDatumVal(datumValuesRelM[d.key])}</span>
     </div>
   `).join('');
-}
 
 const datumPolylines = viewer.scene.primitives.add(new PolylineCollection());
 let demGridCache = null;
@@ -811,24 +823,20 @@ async function bangunGridDEMNAS(terrain) {
   for (let r = 0; r < rows; r += 1) {
     const lat = latMin + (r / (rows - 1)) * (latMax - latMin);
     for (let c = 0; c < cols; c += 1) {
-      const lon = lonMin + (c / (cols - 1)) * (lonMax - lonMin);
-      titik.push(Cartographic.fromDegrees(lon, lat));
+      titik.push(Cartographic.fromDegrees(lonMin + (c / (cols - 1)) * (lonMax - lonMin), lat));
     }
   }
 
   await sampleTerrainMostDetailed(terrain, titik);
   if (viewer.isDestroyed()) return null;
 
-  const heights = new Float64Array(titik.length);
-  for (let i = 0; i < titik.length; i += 1) {
-    heights[i] = Number.isFinite(titik[i].height) ? titik[i].height : -999;
-  }
-
+  const heights = Float64Array.from(titik, (t) => (Number.isFinite(t.height) ? t.height : -999));
   demGridCache = { cols, rows, lonMin, lonMax, latMin, latMax, heights };
   return demGridCache;
 }
 
-function ekstrakSegmenKontur(grid, targetEllipsoidM) {
+// Marching squares: isoline pada ketinggian elipsoid `target`
+function ekstrakSegmenKontur(grid, target) {
   const { cols, rows, lonMin, lonMax, latMin, latMax, heights } = grid;
   const dLon = (lonMax - lonMin) / (cols - 1);
   const dLat = (latMax - latMin) / (rows - 1);
@@ -837,8 +845,7 @@ function ekstrakSegmenKontur(grid, targetEllipsoidM) {
   const interp = (v1, v2, p1, p2) => {
     const denom = v2 - v1;
     if (Math.abs(denom) < 1e-7) return (p1 + p2) * 0.5;
-    const t = Math.min(1, Math.max(0, (targetEllipsoidM - v1) / denom));
-    return p1 + t * (p2 - p1);
+    return p1 + Math.min(1, Math.max(0, (target - v1) / denom)) * (p2 - p1);
   };
 
   for (let r = 0; r < rows - 1; r += 1) {
@@ -848,27 +855,22 @@ function ekstrakSegmenKontur(grid, targetEllipsoidM) {
       const x0 = lonMin + c * dLon;
       const x1 = x0 + dLon;
 
-      const idx00 = r * cols + c;
-      const z00 = heights[idx00];
-      const z10 = heights[idx00 + 1];
-      const z11 = heights[idx00 + cols + 1];
-      const z01 = heights[idx00 + cols];
+      const idx = r * cols + c;
+      const z00 = heights[idx];
+      const z10 = heights[idx + 1];
+      const z11 = heights[idx + cols + 1];
+      const z01 = heights[idx + cols];
 
       if (z00 < -500 || z10 < -500 || z11 < -500 || z01 < -500) continue;
 
-      let mask = 0;
-      if (z00 >= targetEllipsoidM) mask |= 1;
-      if (z10 >= targetEllipsoidM) mask |= 2;
-      if (z11 >= targetEllipsoidM) mask |= 4;
-      if (z01 >= targetEllipsoidM) mask |= 8;
-
+      const mask = (z00 >= target ? 1 : 0) | (z10 >= target ? 2 : 0)
+        | (z11 >= target ? 4 : 0) | (z01 >= target ? 8 : 0);
       if (mask === 0 || mask === 15) continue;
 
       const pBottom = [interp(z00, z10, x0, x1), y0];
       const pRight = [x1, interp(z10, z11, y0, y1)];
       const pTop = [interp(z01, z11, x0, x1), y1];
       const pLeft = [x0, interp(z00, z01, y0, y1)];
-
       const tambah = (a, b) => segmen.push([a, b]);
 
       switch (mask) {
@@ -887,93 +889,69 @@ function ekstrakSegmenKontur(grid, targetEllipsoidM) {
   return segmen;
 }
 
-function perbaruiLabelNilaiDatum() {
-  for (const d of TIDAL_DATUM_LEVELS) {
-    const el = document.querySelector(`#datum-val-${d.key}`);
-    if (el) el.textContent = formatDatumVal(datumValuesRelM[d.key]);
-  }
-}
+const perbaruiLabelNilaiDatum = () => {
+  for (const d of TIDAL_DATUM_LEVELS) isi(`#datum-val-${d.key}`, formatDatumVal(datumValuesRelM[d.key]));
+};
 
 function renderKonturKomponenPasut() {
   if (viewer.isDestroyed()) return;
   datumPolylines.removeAll();
 
-  const aktifKeys = [...document.querySelectorAll('.datum-chk:checked')].map(el => el.dataset.key);
+  const aktifKeys = $$('.datum-chk:checked').map((el) => el.dataset.key);
   if (aktifKeys.length === 0) {
-    if (datumContourStatus && demGridCache) {
-      datumContourStatus.textContent = 'Centang komponen pasut untuk menampilkan garis batas di DEMNAS.';
-    }
+    if (demGridCache) datumContourStatus.textContent = 'Centang komponen pasut untuk menampilkan garis batas di DEMNAS.';
     viewer.scene.requestRender();
     return;
   }
-
   if (!demGridCache) {
-    if (datumContourStatus) datumContourStatus.textContent = 'Menunggu grid DEMNAS selesai dimuat…';
+    datumContourStatus.textContent = 'Menunggu grid DEMNAS selesai dimuat…';
     return;
   }
 
   let totalSegmen = 0;
   for (const key of aktifKeys) {
-    const def = TIDAL_DATUM_LEVELS.find(d => d.key === key);
+    const def = TIDAL_DATUM_LEVELS.find((d) => d.key === key);
     if (!def) continue;
-    const relM = datumValuesRelM[key];
-    const ellM = tinggiAirElipsoidM(relM);
+    const ellM = tinggiAirElipsoidM(datumValuesRelM[key]);
     const segmen = ekstrakSegmenKontur(demGridCache, ellM);
     totalSegmen += segmen.length;
-
-    const warnaCesium = Color.fromCssColorString(def.color);
+    const material = Material.fromType('Color', { color: Color.fromCssColorString(def.color) });
 
     for (const [[lonA, latA], [lonB, latB]] of segmen) {
       datumPolylines.add({
-        positions: Cartesian3.fromDegreesArrayHeights([
-          lonA, latA, ellM + 0.15,
-          lonB, latB, ellM + 0.15,
-        ]),
+        positions: Cartesian3.fromDegreesArrayHeights([lonA, latA, ellM + 0.15, lonB, latB, ellM + 0.15]),
         width: 2.5,
-        material: Material.fromType('Color', { color: warnaCesium }),
+        material,
       });
     }
   }
 
-  if (datumContourStatus) {
-    datumContourStatus.textContent =
-      `${aktifKeys.length} komponen datum aktif (${totalSegmen} segmen isoline di DEMNAS).`;
-  }
+  datumContourStatus.textContent =
+    `${aktifKeys.length} komponen datum aktif (${totalSegmen} segmen isoline di DEMNAS).`;
   viewer.scene.requestRender();
 }
 
-datumAllToggle?.addEventListener('change', () => {
-  const checked = datumAllToggle.checked;
-  document.querySelectorAll('.datum-chk').forEach((chk) => {
-    chk.checked = checked;
-  });
+datumAllToggle.addEventListener('change', () => {
+  $$('.datum-chk').forEach((chk) => { chk.checked = datumAllToggle.checked; });
   renderKonturKomponenPasut();
 });
 
-datumTreeList?.addEventListener('change', (e) => {
+datumTreeList.addEventListener('change', (e) => {
   if (!e.target.classList.contains('datum-chk')) return;
-  const semua = [...document.querySelectorAll('.datum-chk')];
-  if (datumAllToggle) {
-    datumAllToggle.checked = semua.every(c => c.checked);
-    datumAllToggle.indeterminate = !datumAllToggle.checked && semua.some(c => c.checked);
-  }
+  const semua = $$('.datum-chk');
+  datumAllToggle.checked = semua.every((c) => c.checked);
+  datumAllToggle.indeterminate = !datumAllToggle.checked && semua.some((c) => c.checked);
   renderKonturKomponenPasut();
 });
 
-pendengarAcuanTinggi.push(() => {
-  renderKonturKomponenPasut();
-});
+pendengarAcuanTinggi.push(renderKonturKomponenPasut);
 
 // ======================================================
 // 6. POSISI KAMERA AWAL & PRESET
 // ======================================================
 viewer.camera.setView({
   destination: Cartesian3.fromDegrees(longitude, latitude - 0.012, 1800),
-  orientation: {
-    heading: CesiumMath.toRadians(0),
-    pitch: CesiumMath.toRadians(-55),
-    roll: 0,
-  },
+  orientation: { heading: CesiumMath.toRadians(0), pitch: CesiumMath.toRadians(-55), roll: 0 },
 });
 
 const KAMERA_PRESET = {
@@ -989,18 +967,20 @@ const KAMERA_PRESET = {
 function terbangKeKamera(nama) {
   const preset = KAMERA_PRESET[nama];
   if (!preset) return;
-  const pusat = Cartesian3.fromDegrees(longitude, latitude, tideZeroEllipsoidM);
-  viewer.camera.flyToBoundingSphere(new BoundingSphere(pusat, 1), {
-    offset: new HeadingPitchRange(
-      CesiumMath.toRadians(preset.heading),
-      CesiumMath.toRadians(preset.pitch),
-      preset.range,
-    ),
-    duration: 1.5,
-  });
+  viewer.camera.flyToBoundingSphere(
+    new BoundingSphere(Cartesian3.fromDegrees(longitude, latitude, tideZeroEllipsoidM), 1),
+    {
+      offset: new HeadingPitchRange(
+        CesiumMath.toRadians(preset.heading),
+        CesiumMath.toRadians(preset.pitch),
+        preset.range,
+      ),
+      duration: 1.5,
+    },
+  );
 }
 
-document.querySelectorAll('[data-kamera]').forEach((tombol) => {
+$$('[data-kamera]').forEach((tombol) => {
   tombol.addEventListener('click', () => terbangKeKamera(tombol.dataset.kamera));
 });
 
@@ -1084,7 +1064,7 @@ function hitungIntensitasHujan({ hujanMm = 0, kodeCuaca = null } = {}) {
 }
 
 function terapkanHujan() {
-  const mode = document.querySelector('#hujanMode')?.value ?? 'otomatis';
+  const mode = $('#hujanMode')?.value ?? 'otomatis';
   const manual = mode !== 'otomatis';
   intensitasHujan = manual ? HUJAN_MANUAL[mode] : intensitasOtomatis;
 
@@ -1092,46 +1072,37 @@ function terapkanHujan() {
   terangScene = mode === 'mati' ? 1 : 1 - 0.25 * awan - 0.15 * intensitasHujan;
   tahapCuaca.enabled = terangScene < 0.99 || intensitasHujan > 0;
 
-  const status = document.querySelector('#hujanStatus');
-  if (status) {
-    status.textContent = !manual
-      ? (intensitasHujan > 0
-        ? `Hujan aktif (${Math.round(intensitasHujan * 100)}%) · ${keteranganCuaca}`
-        : `Tidak hujan menurut data model · ${keteranganCuaca || 'menunggu data cuaca'}`)
-      : `Mode simulasi: ${mode} (bukan data nyata).`;
-  }
+  isi('#hujanStatus', !manual
+    ? (intensitasHujan > 0
+      ? `Hujan aktif (${Math.round(intensitasHujan * 100)}%) · ${keteranganCuaca}`
+      : `Tidak hujan menurut data model · ${keteranganCuaca || 'menunggu data cuaca'}`)
+    : `Mode simulasi: ${mode} (bukan data nyata).`);
   viewer.scene.requestRender();
 }
 
-window.addEventListener('sadeng:cuaca', (event) => {
-  const d = event.detail;
+window.addEventListener('sadeng:cuaca', ({ detail: d }) => {
   intensitasOtomatis = hitungIntensitasHujan(d);
-  cuacaHujan = {
-    awan: d.awanPersen ?? 0,
-    anginMs: d.anginMs ?? 0,
-    arahDeg: d.arahAnginDeg ?? 0,
-  };
+  cuacaHujan = { awan: d.awanPersen ?? 0, anginMs: d.anginMs ?? 0, arahDeg: d.arahAnginDeg ?? 0 };
   keteranganCuaca = `curah ${d.hujanMm} mm, kode ${d.kodeCuaca}`;
   terapkanHujan();
 });
 
-document.querySelector('#hujanMode')?.addEventListener('change', terapkanHujan);
+$('#hujanMode')?.addEventListener('change', terapkanHujan);
 terapkanHujan();
 
 // ======================================================
-// 7. MEMUAT TERRAIN DEMNAS (RADIO)
+// 7. TERRAIN DEMNAS (RADIO)
 // ======================================================
 const terrainCache = new Map();
+const terrainRadios = $$('input[name="terrainRadio"]');
 let activeTerrainKey = DEFAULT_TERRAIN_KEY;
 
 async function loadTerrain(key = DEFAULT_TERRAIN_KEY) {
-  const status = document.querySelector('#terrainStatus');
-  const radios = document.querySelectorAll('input[name="terrainRadio"]');
   const pilihan = TERRAIN_OPTIONS[key];
-  if (!pilihan) return;
+  if (!pilihan) return undefined;
 
-  radios.forEach(r => { r.disabled = true; });
-  status.textContent = `Memuat terrain ${pilihan.label}…`;
+  kunci(terrainRadios, true);
+  isi('#terrainStatus', `Memuat terrain ${pilihan.label}…`);
 
   try {
     let terrain = terrainCache.get(key);
@@ -1139,33 +1110,30 @@ async function loadTerrain(key = DEFAULT_TERRAIN_KEY) {
       terrain = await CesiumTerrainProvider.fromIonAssetId(pilihan.id);
       terrainCache.set(key, terrain);
     }
-    if (viewer.isDestroyed()) return;
+    if (viewer.isDestroyed()) return undefined;
 
     viewer.terrainProvider = terrain;
     activeTerrainKey = key;
-    status.textContent = `Terrain ${pilihan.label} aktif · resolusi DEMNAS`;
+    isi('#terrainStatus', `Terrain ${pilihan.label} aktif · resolusi DEMNAS`);
     return terrain;
   } catch (error) {
-    if (viewer.isDestroyed()) return;
-    document.querySelector(`input[name="terrainRadio"][value="${activeTerrainKey}"]`).checked = true;
-    status.textContent = `Terrain ${pilihan.label} gagal dimuat.`;
+    if (viewer.isDestroyed()) return undefined;
+    $(`input[name="terrainRadio"][value="${activeTerrainKey}"]`).checked = true;
+    isi('#terrainStatus', `Terrain ${pilihan.label} gagal dimuat.`);
     console.error(`Gagal memuat terrain ${pilihan.label}:`, error);
+    return undefined;
   } finally {
-    if (!viewer.isDestroyed()) {
-      radios.forEach(r => { r.disabled = false; });
-    }
+    if (!viewer.isDestroyed()) kunci(terrainRadios, false);
   }
 }
 
 // ======================================================
-// 8. MEMUAT ORTOFOTO DAN KONTROLNYA
+// 8. ORTOFOTO
 // ======================================================
 async function loadOrthophoto() {
-  const toggle = document.querySelector('#orthoToggle');
-  const opacity = document.querySelector('#orthoOpacity');
-  const orthoVal = document.querySelector('#orthoVal');
-  const status = document.querySelector('#orthoStatus');
-  if (!toggle || !opacity || !status) return;
+  const toggle = $('#orthoToggle');
+  const opacity = $('#orthoOpacity');
+  if (!toggle || !opacity) return;
 
   try {
     const provider = await IonImageryProvider.fromAssetId(ORTHOPHOTO_ASSET_ID);
@@ -1176,184 +1144,127 @@ async function loadOrthophoto() {
     orthoLayer.show = false;
 
     toggle.checked = false;
-    toggle.disabled = false;
-    opacity.disabled = false;
+    kunci([toggle, opacity], false);
 
     toggle.addEventListener('change', () => {
       orthoLayer.show = toggle.checked;
-      status.textContent = toggle.checked ? 'Orthophoto Sadeng aktif.' : 'Orthophoto disembunyikan.';
+      isi('#orthoStatus', toggle.checked ? 'Orthophoto Sadeng aktif.' : 'Orthophoto disembunyikan.');
     });
-
     opacity.addEventListener('input', () => {
-      const val = Number(opacity.value);
-      orthoLayer.alpha = val;
-      if (orthoVal) orthoVal.textContent = val.toFixed(2);
+      orthoLayer.alpha = Number(opacity.value);
+      isi('#orthoVal', Number(opacity.value).toFixed(2));
     });
 
-    status.textContent = 'Orthophoto siap (aset Cesium Ion).';
+    isi('#orthoStatus', 'Orthophoto siap (aset Cesium Ion).');
   } catch (error) {
     if (viewer.isDestroyed()) return;
-    status.textContent = 'Orthophoto gagal dimuat.';
+    isi('#orthoStatus', 'Orthophoto gagal dimuat.');
     console.error('Gagal memuat foto udara:', error);
   }
 }
 
 // ======================================================
-// 8b. MEMUAT BANGUNAN OVERTURE (ANTI-MELAYANG + BIRU MUDA)
+// 8b. BANGUNAN OVERTURE (ANTI-MELAYANG + BIRU MUDA)
 // ======================================================
 let primitifBangunan = null;
 
 async function loadBuildings(terrain) {
-  const toggle = document.querySelector('#buildingsToggle');
-  const status = document.querySelector('#buildingsStatus');
-  if (!toggle || !status) return;
+  const toggle = $('#buildingsToggle');
+  if (!toggle) return;
 
   if (!terrain) {
-    status.textContent = 'Menunggu terrain untuk memuat bangunan.';
+    isi('#buildingsStatus', 'Menunggu terrain untuk memuat bangunan.');
     return;
   }
-
-  status.textContent = 'Memuat bangunan 3D…';
+  isi('#buildingsStatus', 'Memuat bangunan 3D…');
 
   try {
-    const respons = await fetch(BUILDINGS_URL);
-    if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
-    const geojson = await respons.json();
+    const geojson = await ambilJson(BUILDINGS_URL);
 
-    const bukaCincin = cincin => {
-      const awal = cincin[0];
-      const akhir = cincin[cincin.length - 1];
-      const tertutup = awal[0] === akhir[0] && awal[1] === akhir[1];
-      return tertutup ? cincin.slice(0, -1) : cincin;
-    };
-
-    const daftarPoligon = [];
-    for (const fitur of geojson.features ?? []) {
-      const geom = fitur.geometry;
-      if (!geom) continue;
-
+    const daftarPoligon = [...poligonGeoJson(geojson)].map(({ fitur, luar, lubang }) => {
       const props = fitur.properties ?? {};
       const tinggiRaw = Number(props.height);
-      const tinggiBangunan = Number.isFinite(tinggiRaw) && tinggiRaw > 0 ? tinggiRaw : BUILDING_FALLBACK_HEIGHT_M;
-      const sumberTinggi = props.sumber_tinggi ?? 'asumsi';
+      return {
+        luar,
+        lubang,
+        tinggiBangunan: Number.isFinite(tinggiRaw) && tinggiRaw > 0 ? tinggiRaw : BUILDING_FALLBACK_HEIGHT_M,
+        ukur: props.sumber_tinggi === 'ukur',
+      };
+    });
 
-      const kumpulan =
-        geom.type === 'Polygon' ? [geom.coordinates]
-          : geom.type === 'MultiPolygon' ? geom.coordinates
-            : [];
-
-      for (const [luar, ...lubang] of kumpulan) {
-        const cincinLuar = bukaCincin(luar);
-        if (cincinLuar.length < 3) continue;
-        daftarPoligon.push({
-          luar: cincinLuar,
-          lubang: lubang.map(bukaCincin).filter(l => l.length >= 3),
-          tinggiBangunan,
-          sumberTinggi,
-        });
-      }
-    }
-
-    const posisi = daftarPoligon.flatMap(({ luar }) =>
-      luar.map(([bujur, lintang]) => Cartographic.fromDegrees(bujur, lintang)),
-    );
-
+    const posisi = daftarPoligon.flatMap(({ luar }) => luar.map(([bujur, lintang]) => Cartographic.fromDegrees(bujur, lintang)));
     await sampleTerrainMostDetailed(terrain, posisi);
     if (viewer.isDestroyed()) return;
 
     const warnaUkur = ColorGeometryInstanceAttribute.fromColor(Color.fromCssColorString('#93c5fd'));
     const warnaAsumsi = ColorGeometryInstanceAttribute.fromColor(Color.fromCssColorString('#e2e8f0'));
 
-    const derajat = cincin => Cartesian3.fromDegreesArray(cincin.flat());
     const instans = [];
     let dilewati = 0;
     let indeks = 0;
     let jumlahUkur = 0;
 
-    for (const { luar, lubang, tinggiBangunan, sumberTinggi } of daftarPoligon) {
-      const tinggiTanah = posisi
-        .slice(indeks, indeks + luar.length)
-        .map(titik => titik.height)
-        .filter(Number.isFinite);
+    for (const { luar, lubang, tinggiBangunan, ukur } of daftarPoligon) {
+      const tinggiTanah = posisi.slice(indeks, indeks + luar.length).map((t) => t.height).filter(Number.isFinite);
       indeks += luar.length;
 
       if (tinggiTanah.length === 0) {
         dilewati += 1;
         continue;
       }
-
-      const tanahTerendah = Math.min(...tinggiTanah);
-      const tanahTertinggi = Math.max(...tinggiTanah);
-      if (sumberTinggi === 'ukur') jumlahUkur += 1;
+      if (ukur) jumlahUkur += 1;
 
       instans.push(new GeometryInstance({
         geometry: new PolygonGeometry({
-          polygonHierarchy: new PolygonHierarchy(
-            derajat(luar),
-            lubang.map(l => new PolygonHierarchy(derajat(l))),
-          ),
-          height: tanahTerendah - 2,
-          extrudedHeight: tanahTertinggi + tinggiBangunan,
+          polygonHierarchy: hierarki(luar, lubang),
+          height: Math.min(...tinggiTanah) - 2,
+          extrudedHeight: Math.max(...tinggiTanah) + tinggiBangunan,
           vertexFormat: PerInstanceColorAppearance.VERTEX_FORMAT,
         }),
-        attributes: {
-          color: sumberTinggi === 'ukur' ? warnaUkur : warnaAsumsi,
-        },
+        attributes: { color: ukur ? warnaUkur : warnaAsumsi },
       }));
     }
 
     if (instans.length === 0) throw new Error('Tidak ada bangunan yang bisa ditampilkan.');
 
     if (primitifBangunan) viewer.scene.primitives.remove(primitifBangunan);
-
     primitifBangunan = viewer.scene.primitives.add(new Primitive({
       geometryInstances: instans,
-      appearance: new PerInstanceColorAppearance({
-        translucent: false,
-        closed: true,
-      }),
+      appearance: new PerInstanceColorAppearance({ translucent: false, closed: true }),
       show: toggle.checked,
     }));
 
     toggle.disabled = false;
-    toggle.onchange = () => {
-      if (primitifBangunan) primitifBangunan.show = toggle.checked;
-    };
+    toggle.onchange = () => { if (primitifBangunan) primitifBangunan.show = toggle.checked; };
 
-    status.textContent =
+    isi('#buildingsStatus',
       `${instans.length} bangunan (${jumlahUkur} terukur biru muda, ${instans.length - jumlahUkur} asumsi).` +
-      (dilewati > 0 ? ` ${dilewati} dilewati.` : '');
+      (dilewati > 0 ? ` ${dilewati} dilewati.` : ''));
   } catch (error) {
     if (viewer.isDestroyed()) return;
-    status.textContent = 'Bangunan gagal dimuat.';
+    isi('#buildingsStatus', 'Bangunan gagal dimuat.');
     console.error('Gagal memuat bangunan Overture:', error);
   }
 }
 
 // ======================================================
-// 8c. MEMUAT KONTUR TOPOGRAFI
+// 8c. KONTUR TOPOGRAFI
 // ======================================================
 async function loadContours() {
-  const toggleIndeks = document.querySelector('#contourToggle');
-  const toggleMinor = document.querySelector('#contourMinorToggle');
-  const status = document.querySelector('#contourStatus');
-  if (!toggleIndeks || !toggleMinor || !status) return;
+  const toggleIndeks = $('#contourToggle');
+  const toggleMinor = $('#contourMinorToggle');
+  if (!toggleIndeks || !toggleMinor) return;
 
   if (!GroundPolylinePrimitive.isSupported(viewer.scene)) {
-    status.textContent = 'Kontur tidak didukung GPU ini.';
+    isi('#contourStatus', 'Kontur tidak didukung GPU ini.');
     return;
   }
 
   try {
-    const respons = await fetch(CONTOURS_URL);
-    if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
-    const geojson = await respons.json();
+    const geojson = await ambilJson(CONTOURS_URL);
 
     const buatInstans = (koordinat, lebar) => new GeometryInstance({
-      geometry: new GroundPolylineGeometry({
-        positions: Cartesian3.fromDegreesArray(koordinat.flat()),
-        width: lebar,
-      }),
+      geometry: new GroundPolylineGeometry({ positions: Cartesian3.fromDegreesArray(koordinat.flat()), width: lebar }),
     });
 
     const instansIndeks = [];
@@ -1377,16 +1288,12 @@ async function loadContours() {
       }
     }
 
-    const buatGaris = (instans, warna) => viewer.scene.primitives.add(
-      new GroundPolylinePrimitive({
-        geometryInstances: instans,
-        appearance: new PolylineMaterialAppearance({
-          material: Material.fromType('Color', { color: warna }),
-        }),
-        classificationType: ClassificationType.TERRAIN,
-        show: false,
-      }),
-    );
+    const buatGaris = (instans, warna) => viewer.scene.primitives.add(new GroundPolylinePrimitive({
+      geometryInstances: instans,
+      appearance: new PolylineMaterialAppearance({ material: Material.fromType('Color', { color: warna }) }),
+      classificationType: ClassificationType.TERRAIN,
+      show: false,
+    }));
 
     const garisIndeks = buatGaris(instansIndeks, Color.fromCssColorString('#f8fafc').withAlpha(0.9));
     const garisMinor = buatGaris(instansMinor, Color.fromCssColorString('#e2e8f0').withAlpha(0.4));
@@ -1417,85 +1324,59 @@ async function loadContours() {
 
     toggleIndeks.checked = false;
     toggleMinor.checked = false;
-    toggleIndeks.disabled = false;
-    toggleMinor.disabled = false;
+    kunci([toggleIndeks, toggleMinor], false);
 
     toggleIndeks.addEventListener('change', () => {
       garisIndeks.show = toggleIndeks.checked;
-      labelKontur.forEach(entitas => { entitas.show = toggleIndeks.checked; });
+      labelKontur.forEach((entitas) => { entitas.show = toggleIndeks.checked; });
     });
+    toggleMinor.addEventListener('change', () => { garisMinor.show = toggleMinor.checked; });
 
-    toggleMinor.addEventListener('change', () => {
-      garisMinor.show = toggleMinor.checked;
-    });
-
-    status.textContent = `${instansIndeks.length} indeks (25 m) · ${instansMinor.length} minor (5 m).`;
+    isi('#contourStatus', `${instansIndeks.length} indeks (25 m) · ${instansMinor.length} minor (5 m).`);
   } catch (error) {
     if (viewer.isDestroyed()) return;
-    status.textContent = 'Kontur gagal dimuat.';
+    isi('#contourStatus', 'Kontur gagal dimuat.');
     console.error('Gagal memuat kontur:', error);
   }
 }
 
 // ======================================================
-// 8d. MEMUAT JALAN
+// 8d. JALAN
 // ======================================================
 async function loadRoads() {
-  const toggle = document.querySelector('#roadsToggle');
-  const status = document.querySelector('#roadsStatus');
-  if (!toggle || !status) return;
+  const toggle = $('#roadsToggle');
+  if (!toggle) return;
 
   if (!GroundPrimitive.isSupported(viewer.scene)) {
-    status.textContent = 'Jalan tidak didukung GPU ini.';
+    isi('#roadsStatus', 'Jalan tidak didukung GPU ini.');
     return;
   }
 
   try {
-    const respons = await fetch(ROADS_URL);
-    if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
-    const geojson = await respons.json();
+    const geojson = await ambilJson(ROADS_URL);
 
-    const grupDariKelas = new Map(ROAD_GROUPS.flatMap(grup => grup.kelas.map(kelas => [kelas, grup])));
-    const grupCadangan = ROAD_GROUPS.find(grup => grup.nama === 'lokal');
-    const instansPerGrup = new Map(ROAD_GROUPS.map(grup => [grup.nama, []]));
-    const derajat = cincin => Cartesian3.fromDegreesArray(cincin.flat());
+    const grupDariKelas = new Map(ROAD_GROUPS.flatMap((grup) => grup.kelas.map((kelas) => [kelas, grup])));
+    const grupCadangan = ROAD_GROUPS.find((grup) => grup.nama === 'lokal');
+    const instansPerGrup = new Map(ROAD_GROUPS.map((grup) => [grup.nama, []]));
     let jumlah = 0;
 
-    for (const fitur of geojson.features ?? []) {
-      const geom = fitur.geometry;
-      if (!geom) continue;
-
+    for (const { fitur, luar, lubang } of poligonGeoJson(geojson)) {
       const grup = grupDariKelas.get(fitur.properties?.class) ?? grupCadangan;
-      const kumpulan =
-        geom.type === 'Polygon' ? [geom.coordinates]
-          : geom.type === 'MultiPolygon' ? geom.coordinates
-            : [];
-
-      for (const [luar, ...lubang] of kumpulan) {
-        const cincinLuar = tanpaTitikPenutup(luar);
-        if (cincinLuar.length < 3) continue;
-
-        instansPerGrup.get(grup.nama).push(new GeometryInstance({
-          geometry: new PolygonGeometry({
-            polygonHierarchy: new PolygonHierarchy(
-              derajat(cincinLuar),
-              lubang.map(tanpaTitikPenutup).filter(l => l.length >= 3).map(l => new PolygonHierarchy(derajat(l))),
-            ),
-            vertexFormat: PerInstanceColorAppearance.VERTEX_FORMAT,
-          }),
-          attributes: {
-            color: ColorGeometryInstanceAttribute.fromColor(Color.fromCssColorString(grup.warna)),
-          },
-        }));
-        jumlah += 1;
-      }
+      instansPerGrup.get(grup.nama).push(new GeometryInstance({
+        geometry: new PolygonGeometry({
+          polygonHierarchy: hierarki(luar, lubang),
+          vertexFormat: PerInstanceColorAppearance.VERTEX_FORMAT,
+        }),
+        attributes: { color: ColorGeometryInstanceAttribute.fromColor(Color.fromCssColorString(grup.warna)) },
+      }));
+      jumlah += 1;
     }
 
     if (jumlah === 0) throw new Error('Tidak ada poligon jalan.');
 
     const primitifJalan = ROAD_GROUPS
-      .filter(grup => instansPerGrup.get(grup.nama).length > 0)
-      .map(grup => viewer.scene.primitives.add(new GroundPrimitive({
+      .filter((grup) => instansPerGrup.get(grup.nama).length > 0)
+      .map((grup) => viewer.scene.primitives.add(new GroundPrimitive({
         geometryInstances: instansPerGrup.get(grup.nama),
         appearance: new PerInstanceColorAppearance({ flat: true, translucent: false }),
         classificationType: ClassificationType.TERRAIN,
@@ -1505,25 +1386,24 @@ async function loadRoads() {
     toggle.checked = false;
     toggle.disabled = false;
     toggle.addEventListener('change', () => {
-      primitifJalan.forEach(primitif => { primitif.show = toggle.checked; });
+      primitifJalan.forEach((primitif) => { primitif.show = toggle.checked; });
     });
 
-    status.textContent = `${jumlah} poligon jalan (lebar kalibrasi ortofoto).`;
+    isi('#roadsStatus', `${jumlah} poligon jalan (lebar kalibrasi ortofoto).`);
   } catch (error) {
     if (viewer.isDestroyed()) return;
-    status.textContent = 'Jalan gagal dimuat.';
+    isi('#roadsStatus', 'Jalan gagal dimuat.');
     console.error('Gagal memuat jalan:', error);
   }
 }
 
 // ======================================================
-// 8e. MEMUAT TITIK OBJEK SURVEI, PINPOINT & LIGHTBOX GALERI
+// 8e. OBJEK SURVEI, PINPOINT & LIGHTBOX GALERI
 // ======================================================
 function buatPinpointMinimalis(nama, warnaTanda = null, tinggiTangkai = 14) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
 
-  // Perkecil font & padding supaya tidak gampang bertumpuk
   const font = "600 9.5px 'Inter', system-ui, sans-serif";
   ctx.font = font;
   const textWidth = ctx.measureText(nama).width;
@@ -1540,24 +1420,20 @@ function buatPinpointMinimalis(nama, warnaTanda = null, tinggiTangkai = 14) {
   canvas.height = height * dpr;
   ctx.scale(dpr, dpr);
 
-  let accent = '#38bdf8';
-  if (warnaTanda === 'hijau') accent = '#3ddc97';
-  if (warnaTanda === 'merah') accent = '#f43f5e';
-
+  const accent = { hijau: '#3ddc97', merah: '#f43f5e' }[warnaTanda] ?? '#38bdf8';
   const x = 2;
   const y = 2;
   const w = width - 4;
-  const r = 4;
+  const cx = width / 2;
 
   ctx.beginPath();
-  ctx.roundRect(x, y, w, boxH, r);
+  ctx.roundRect(x, y, w, boxH, 4);
   ctx.fillStyle = 'rgba(11, 18, 34, 0.90)';
   ctx.fill();
   ctx.lineWidth = 1.2;
   ctx.strokeStyle = accent;
   ctx.stroke();
 
-  const cx = width / 2;
   ctx.beginPath();
   ctx.moveTo(cx - 3.5, y + boxH);
   ctx.lineTo(cx + 3.5, y + boxH);
@@ -1587,12 +1463,12 @@ function buatPinpointMinimalis(nama, warnaTanda = null, tinggiTangkai = 14) {
   return canvas;
 }
 
-// Offset vertikal (meter) tambahan khusus untuk objek yang berdekatan agar tidak numpuk
+// Offset vertikal (meter) tambahan agar objek berdekatan tidak numpuk
 const OFFSET_STAGGER_M = {
   B01: 2.0,  // Stasiun Pasut BIG
-  B02: 7.0,  // Gedung SAR Lama (dinaikkan)
-  B03: 11.5, // Gedung SAR Baru (paling tinggi)
-  B04: 3.5,  // Polisi Air (lebih rendah)
+  B02: 7.0,  // Gedung SAR Lama
+  B03: 11.5, // Gedung SAR Baru
+  B04: 3.5,  // Polisi Air
   B05: 3.0,  // TPI
   B06: 4.5,  // Gedung Syahbandar
   B07: 5.0,  // Cold Storage
@@ -1603,115 +1479,85 @@ const OFFSET_STAGGER_M = {
   M03: 3.5,  // Mercusuar Merah 2
 };
 
-// State untuk Lightbox Galeri Layar Penuh
-let lightboxState = {
-  judul: '',
-  fotoList: [],
-  idx: 0,
-};
+// ---- Lightbox galeri layar penuh ----
+const lightbox = $('#sadeng-photo-lightbox');
+const lightboxState = { judul: '', fotoList: [], idx: 0 };
 
 function renderLightbox() {
-  const lb = document.querySelector('#sadeng-photo-lightbox');
-  if (!lb || lightboxState.fotoList.length === 0) return;
-
   const { judul, fotoList, idx } = lightboxState;
-  document.querySelector('#lightbox-title').textContent = judul;
-  document.querySelector('#lightbox-img').src = fotoList[idx];
-  document.querySelector('#lightbox-counter').textContent = `${idx + 1} / ${fotoList.length}`;
+  if (!lightbox || fotoList.length === 0) return;
 
-  const btnPrev = document.querySelector('#lightbox-prev');
-  const btnNext = document.querySelector('#lightbox-next');
-  if (btnPrev) btnPrev.style.visibility = fotoList.length > 1 ? 'visible' : 'hidden';
-  if (btnNext) btnNext.style.visibility = fotoList.length > 1 ? 'visible' : 'hidden';
+  isi('#lightbox-title', judul);
+  $('#lightbox-img').src = fotoList[idx];
+  isi('#lightbox-counter', `${idx + 1} / ${fotoList.length}`);
 
-  const thumbsWrap = document.querySelector('#lightbox-thumbs');
-  if (thumbsWrap) {
-    thumbsWrap.innerHTML = fotoList
-      .map((src, i) => `
+  const visibilitas = fotoList.length > 1 ? 'visible' : 'hidden';
+  $('#lightbox-prev').style.visibility = visibilitas;
+  $('#lightbox-next').style.visibility = visibilitas;
+
+  $('#lightbox-thumbs').innerHTML = fotoList.map((src, i) => `
         <button type="button" class="lightbox-thumb-item ${i === idx ? 'aktif' : ''}" data-idx="${i}">
           <img src="${src}" alt="Thumbnail ${i + 1}">
         </button>
-      `)
-      .join('');
-
-    thumbsWrap.querySelectorAll('.lightbox-thumb-item').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        lightboxState.idx = Number(btn.dataset.idx);
-        renderLightbox();
-      });
-    });
-  }
+      `).join('');
 }
 
 function bukaLightboxFoto(judul, fotoList, startIdx = 0) {
-  const lb = document.querySelector('#sadeng-photo-lightbox');
-  if (!lb || !fotoList || fotoList.length === 0) return;
-
-  lightboxState = {
-    judul: judul || 'Dokumentasi Survei',
-    fotoList,
-    idx: startIdx,
-  };
+  if (!lightbox || !fotoList?.length) return;
+  Object.assign(lightboxState, { judul: judul || 'Dokumentasi Survei', fotoList, idx: startIdx });
   renderLightbox();
-  lb.hidden = false;
+  lightbox.hidden = false;
 }
 
-function tutupLightboxFoto() {
-  const lb = document.querySelector('#sadeng-photo-lightbox');
-  if (lb) lb.hidden = true;
+const tutupLightboxFoto = () => { if (lightbox) lightbox.hidden = true; };
+
+function geserLightbox(arah) {
+  const n = lightboxState.fotoList.length;
+  if (n <= 1) return;
+  lightboxState.idx = (lightboxState.idx + arah + n) % n;
+  renderLightbox();
 }
 
-document.querySelector('#lightbox-close')?.addEventListener('click', tutupLightboxFoto);
-document.querySelector('#lightbox-prev')?.addEventListener('click', () => {
-  if (lightboxState.fotoList.length <= 1) return;
-  lightboxState.idx = (lightboxState.idx - 1 + lightboxState.fotoList.length) % lightboxState.fotoList.length;
-  renderLightbox();
-});
-document.querySelector('#lightbox-next')?.addEventListener('click', () => {
-  if (lightboxState.fotoList.length <= 1) return;
-  lightboxState.idx = (lightboxState.idx + 1) % lightboxState.fotoList.length;
+$('#lightbox-close')?.addEventListener('click', tutupLightboxFoto);
+$('#lightbox-prev')?.addEventListener('click', () => geserLightbox(-1));
+$('#lightbox-next')?.addEventListener('click', () => geserLightbox(1));
+
+$('#lightbox-thumbs')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('.lightbox-thumb-item');
+  if (!btn) return;
+  lightboxState.idx = Number(btn.dataset.idx);
   renderLightbox();
 });
 
-document.querySelector('#sadeng-photo-lightbox')?.addEventListener('click', (e) => {
-  if (e.target.id === 'sadeng-photo-lightbox' || e.target.classList.contains('lightbox-stage')) {
-    tutupLightboxFoto();
-  }
+lightbox?.addEventListener('click', (e) => {
+  if (e.target.id === 'sadeng-photo-lightbox' || e.target.classList.contains('lightbox-stage')) tutupLightboxFoto();
 });
 
 window.addEventListener('keydown', (e) => {
-  const lb = document.querySelector('#sadeng-photo-lightbox');
-  if (!lb || lb.hidden) return;
+  if (!lightbox || lightbox.hidden) return;
   if (e.key === 'Escape') tutupLightboxFoto();
-  if (e.key === 'ArrowLeft' && lightboxState.fotoList.length > 1) {
-    lightboxState.idx = (lightboxState.idx - 1 + lightboxState.fotoList.length) % lightboxState.fotoList.length;
-    renderLightbox();
-  }
-  if (e.key === 'ArrowRight' && lightboxState.fotoList.length > 1) {
-    lightboxState.idx = (lightboxState.idx + 1) % lightboxState.fotoList.length;
-    renderLightbox();
-  }
+  if (e.key === 'ArrowLeft') geserLightbox(-1);
+  if (e.key === 'ArrowRight') geserLightbox(1);
 });
 
+// ---- Modal info objek survei ----
 function bukaModalSurvei(props, lon, lat) {
-  const modal = document.querySelector('#sadeng-survey-modal');
+  const modal = $('#sadeng-survey-modal');
   if (!modal) return;
 
-  document.querySelector('#survey-modal-id').textContent = props.id || '-';
-  document.querySelector('#survey-modal-title').textContent = props.nama || 'Objek Survei';
-  document.querySelector('#survey-modal-jenis').textContent = props.jenis || props.kategori || '';
-  document.querySelector('#survey-modal-desc').textContent = props.keterangan || 'Tidak ada keterangan.';
+  isi('#survey-modal-id', props.id || '-');
+  isi('#survey-modal-title', props.nama || 'Objek Survei');
+  isi('#survey-modal-jenis', props.jenis || props.kategori || '');
+  isi('#survey-modal-desc', props.keterangan || 'Tidak ada keterangan.');
 
-  const photoWrap = document.querySelector('#survey-photo-wrap');
+  const photoWrap = $('#survey-photo-wrap');
   const rawFoto = props.foto ? String(props.foto).trim() : '';
-  const fotoList = rawFoto
-    ? rawFoto.split(';').map(f => `${import.meta.env.BASE_URL}foto/${f.trim()}`).filter(Boolean)
-    : [];
+  const fotoList = rawFoto ? rawFoto.split(';').map((f) => `${BASE}foto/${f.trim()}`) : [];
 
   let idxFoto = 0;
   const renderFoto = () => {
     if (fotoList.length === 0) {
-      photoWrap.innerHTML = `<div class="survey-no-photo">Tidak ada dokumentasi foto</div>`;
+      photoWrap.innerHTML = '<div class="survey-no-photo">Tidak ada dokumentasi foto</div>';
       return;
     }
     const navHtml = fotoList.length > 1
@@ -1720,75 +1566,62 @@ function bukaModalSurvei(props, lon, lat) {
            <span>${idxFoto + 1} / ${fotoList.length}</span>
            <button type="button" id="survey-next-foto">›</button>
          </div>`
-      : `<div class="survey-photo-nav"><span>1 / 1</span></div>`;
+      : '<div class="survey-photo-nav"><span>1 / 1</span></div>';
 
     photoWrap.innerHTML = `
-      <img id="survey-preview-img" src="${fotoList[idxFoto]}" alt="${props.nama}" title="Klik untuk memperbesar foto" onerror="this.style.display='none';this.parentElement.innerHTML='<div class=\\'survey-no-photo\\'>Foto belum tersedia di /public/foto/</div>'">
+      <img id="survey-preview-img" src="${fotoList[idxFoto]}" alt="${props.nama}" title="Klik untuk memperbesar foto">
       <span class="survey-zoom-hint">🔍 Perbesar</span>
       ${navHtml}
     `;
 
-    photoWrap.querySelector('#survey-preview-img')?.addEventListener('click', () => {
-      bukaLightboxFoto(props.nama, fotoList, idxFoto);
+    const img = $('#survey-preview-img', photoWrap);
+    img.addEventListener('error', () => {
+      photoWrap.innerHTML = '<div class="survey-no-photo">Foto belum tersedia di /public/foto/</div>';
     });
+    img.addEventListener('click', () => bukaLightboxFoto(props.nama, fotoList, idxFoto));
 
-    photoWrap.querySelector('#survey-prev-foto')?.addEventListener('click', (e) => {
+    const geser = (arah) => (e) => {
       e.stopPropagation();
-      idxFoto = (idxFoto - 1 + fotoList.length) % fotoList.length;
+      idxFoto = (idxFoto + arah + fotoList.length) % fotoList.length;
       renderFoto();
-    });
-    photoWrap.querySelector('#survey-next-foto')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      idxFoto = (idxFoto + 1) % fotoList.length;
-      renderFoto();
-    });
+    };
+    $('#survey-prev-foto', photoWrap)?.addEventListener('click', geser(-1));
+    $('#survey-next-foto', photoWrap)?.addEventListener('click', geser(1));
   };
   renderFoto();
 
-  const attrsEl = document.querySelector('#survey-modal-attrs');
   const barisAtribut = [
     ['Kategori', props.kategori || '-'],
-    ['Tinggi Terukur', props.tinggi_m !== null && props.tinggi_m !== undefined ? `${props.tinggi_m} m` : '-'],
+    ['Tinggi Terukur', props.tinggi_m != null ? `${props.tinggi_m} m` : '-'],
     ['Sumber Tinggi', props.sumber_tinggi || '-'],
     ['Tanggal Survei', props.tanggal || '-'],
     ['Koordinat', `${lat.toFixed(6)}, ${lon.toFixed(6)}`],
     ...(props.warna_tanda ? [['Warna Tanda', props.warna_tanda]] : []),
   ];
-
-  attrsEl.innerHTML = barisAtribut
-    .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`)
-    .join('');
+  $('#survey-modal-attrs').innerHTML = barisAtribut.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 
   modal.hidden = false;
 }
 
-document.querySelector('#survey-modal-close')?.addEventListener('click', () => {
-  const modal = document.querySelector('#sadeng-survey-modal');
+$('#survey-modal-close')?.addEventListener('click', () => {
+  const modal = $('#sadeng-survey-modal');
   if (modal) modal.hidden = true;
 });
 
 async function loadSurveyObjects() {
-  const toggle = document.querySelector('#surveyToggle');
-  const status = document.querySelector('#surveyStatus');
-  if (!toggle || !status) return;
+  const toggle = $('#surveyToggle');
+  if (!toggle) return;
 
   try {
-    const respons = await fetch(SURVEY_OBJECTS_URL);
-    if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
-    const geojson = await respons.json();
-
-    const fiturTitik = (geojson.features ?? []).filter(f => f.geometry?.type === 'Point');
-
-    const titikCarto = fiturTitik.map(f => {
-      const [lon, lat] = f.geometry.coordinates;
-      return Cartographic.fromDegrees(lon, lat);
-    });
+    const geojson = await ambilJson(SURVEY_OBJECTS_URL);
+    const fiturTitik = (geojson.features ?? []).filter((f) => f.geometry?.type === 'Point');
+    const titikCarto = fiturTitik.map((f) => Cartographic.fromDegrees(...f.geometry.coordinates));
 
     if (viewer.terrainProvider && titikCarto.length > 0) {
       try {
         await sampleTerrainMostDetailed(viewer.terrainProvider, titikCarto);
       } catch (_) {
-        // Gunakan fallback jika terrain belum siap
+        // terrain belum siap: pakai tinggi bawaan
       }
     }
 
@@ -1797,28 +1630,20 @@ async function loadSurveyObjects() {
     fiturTitik.forEach((fitur, idx) => {
       const props = fitur.properties ?? {};
       const [lon, lat] = fitur.geometry.coordinates;
-      const elevTanah = Number.isFinite(titikCarto[idx]?.height)
-        ? titikCarto[idx].height
-        : tideZeroEllipsoidM;
+      const elevTanah = Number.isFinite(titikCarto[idx]?.height) ? titikCarto[idx].height : tideZeroEllipsoidM;
 
       const isLaut = props.kategori === 'mercusuar' || props.kategori === 'breakwater';
       const extraStagger = OFFSET_STAGGER_M[props.id] ?? 2.0;
-
       const tinggiBangunanM = Number.isFinite(Number(props.tinggi_m)) && props.tinggi_m !== null
         ? Number(props.tinggi_m)
         : 3.0;
-
       const tinggiTangkaiPx = isLaut ? 18 : (extraStagger > 6 ? 26 : 14);
 
-      const posisiDinamis = isLaut
-        ? new CallbackProperty(() => {
-            const z = Math.max(elevTanah, tinggiAirTampilM) + 0.6;
-            return Cartesian3.fromDegrees(lon, lat, z);
-          }, false)
-        : new CallbackProperty(() => {
-            const z = Math.max(elevTanah, tinggiAirTampilM) + tinggiBangunanM + extraStagger + 4.0;
-            return Cartesian3.fromDegrees(lon, lat, z);
-          }, false);
+      const posisiDinamis = new CallbackProperty(() => {
+        const dasar = Math.max(elevTanah, tinggiAirTampilM);
+        const z = isLaut ? dasar + 0.6 : dasar + tinggiBangunanM + extraStagger + 4.0;
+        return Cartesian3.fromDegrees(lon, lat, z);
+      }, false);
 
       surveySource.entities.add({
         id: `survei_${props.id}`,
@@ -1829,27 +1654,19 @@ async function loadSurveyObjects() {
           verticalOrigin: VerticalOrigin.BOTTOM,
           heightReference: HeightReference.NONE,
           scaleByDistance: new NearFarScalar(150, 0.78, 1200, 0.48),
-          // 2. Kembalikan ke INFINITY agar tidak pernah terpotong air/terrain
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
         },
-        properties: {
-          surveyProps: props,
-          surveyLon: lon,
-          surveyLat: lat,
-        },
+        properties: { surveyProps: props, surveyLon: lon, surveyLat: lat },
       });
     });
 
     await viewer.dataSources.add(surveySource);
 
-    const handler = new ScreenSpaceEventHandler(viewer.scene.canvas);
-    handler.setInputAction((movement) => {
+    new ScreenSpaceEventHandler(viewer.scene.canvas).setInputAction((movement) => {
       const picked = viewer.scene.pick(movement.position);
       if (defined(picked) && picked.id?.properties?.surveyProps) {
-        const props = picked.id.properties.surveyProps.getValue();
-        const lon = picked.id.properties.surveyLon.getValue();
-        const lat = picked.id.properties.surveyLat.getValue();
-        bukaModalSurvei(props, lon, lat);
+        const p = picked.id.properties;
+        bukaModalSurvei(p.surveyProps.getValue(), p.surveyLon.getValue(), p.surveyLat.getValue());
       }
     }, ScreenSpaceEventType.LEFT_CLICK);
 
@@ -1860,10 +1677,10 @@ async function loadSurveyObjects() {
       viewer.scene.requestRender();
     });
 
-    status.textContent = `${surveySource.entities.values.length} titik survei aktif (klik label untuk info & foto).`;
+    isi('#surveyStatus', `${surveySource.entities.values.length} titik survei aktif (klik label untuk info & foto).`);
   } catch (error) {
     if (viewer.isDestroyed()) return;
-    status.textContent = 'Objek survei gagal dimuat.';
+    isi('#surveyStatus', 'Objek survei gagal dimuat.');
     console.error('Gagal memuat sadeng_objek_survei.geojson:', error);
   }
 }
@@ -1876,14 +1693,12 @@ async function sinkronkanTerrainDanTurunan(key) {
   if (!terrain) return;
   await Promise.all([
     loadBuildings(terrain),
-    bangunGridDEMNAS(terrain).then(() => renderKonturKomponenPasut()),
+    bangunGridDEMNAS(terrain).then(renderKonturKomponenPasut),
   ]);
 }
 
-document.querySelectorAll('input[name="terrainRadio"]').forEach((radio) => {
-  radio.addEventListener('change', () => {
-    if (radio.checked) sinkronkanTerrainDanTurunan(radio.value);
-  });
+terrainRadios.forEach((radio) => {
+  radio.addEventListener('change', () => { if (radio.checked) sinkronkanTerrainDanTurunan(radio.value); });
 });
 
 sinkronkanTerrainDanTurunan(DEFAULT_TERRAIN_KEY);
@@ -1895,10 +1710,7 @@ loadSurveyObjects();
 // ======================================================
 // 9b. PENGATURAN ACUAN TINGGI AIR
 // ======================================================
-const inputTinggiNol = document.querySelector('#tinggiNolAir');
-const tombolResetNol = document.querySelector('#tinggiNolAirReset');
-const statusTinggiNol = document.querySelector('#tinggiNolAirStatus');
-
+const inputTinggiNol = $('#tinggiNolAir');
 const formatSelisihM = new Intl.NumberFormat('id-ID', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -1907,45 +1719,39 @@ const formatSelisihM = new Intl.NumberFormat('id-ID', {
 
 function perbaruiStatusTinggiNol() {
   const selisih = tideZeroEllipsoidM - TIDE_ZERO_DEFAULT_M;
-  statusTinggiNol.textContent = Math.abs(selisih) < 0.0005
+  isi('#tinggiNolAirStatus', Math.abs(selisih) < 0.0005
     ? 'Acuan awal: undulasi EGM2008 di stasiun Sadeng (25,18 m). Hanya memengaruhi tampilan 3D, bukan koreksi datum.'
-    : `Offset manual aktif (${formatSelisihM.format(selisih)} m dari acuan awal). Hanya mengubah tampilan 3D.`;
+    : `Offset manual aktif (${formatSelisihM.format(selisih)} m dari acuan awal). Hanya mengubah tampilan 3D.`);
 }
 
 function terapkanTinggiNol(nilai) {
-  if (!Number.isFinite(nilai)) {
-    inputTinggiNol.value = tideZeroEllipsoidM;
-    return;
+  if (Number.isFinite(nilai)) {
+    tideZeroEllipsoidM = Number(Math.min(100, Math.max(0, nilai)).toFixed(3));
+    pendengarAcuanTinggi.forEach((fungsi) => fungsi());
   }
-  tideZeroEllipsoidM = Number(Math.min(100, Math.max(0, nilai)).toFixed(3));
   inputTinggiNol.value = tideZeroEllipsoidM;
   perbaruiStatusTinggiNol();
-  pendengarAcuanTinggi.forEach(fungsi => fungsi());
 }
 
 inputTinggiNol.value = tideZeroEllipsoidM;
 perbaruiStatusTinggiNol();
-
 inputTinggiNol.addEventListener('change', () => terapkanTinggiNol(inputTinggiNol.valueAsNumber));
-tombolResetNol.addEventListener('click', () => terapkanTinggiNol(TIDE_ZERO_DEFAULT_M));
+$('#tinggiNolAirReset').addEventListener('click', () => terapkanTinggiNol(TIDE_ZERO_DEFAULT_M));
 
 // ======================================================
-// 10. PASUT HISTORIS 2014 & PERHITUNGAN OTOMATIS ADMIRALTY
+// 10. PASUT HISTORIS 2014 & ANALISIS ADMIRALTY
 // ======================================================
 if (import.meta.hot) {
-  import.meta.hot.dispose(() => {
-    if (!viewer.isDestroyed()) viewer.destroy();
-  });
+  import.meta.hot.dispose(() => { if (!viewer.isDestroyed()) viewer.destroy(); });
 }
 
-const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function bacaWaktuUTC(teks) {
   const [tanggal, jam] = teks.trim().split(/\s+/);
   const [hariStr, namaBulan, tahun] = tanggal.split('-');
-  const nomorBulan = bulan.indexOf(namaBulan) + 1;
-  const iso = `${tahun}-${String(nomorBulan).padStart(2, '0')}-${hariStr}T${jam}Z`;
-  const waktuMs = Date.parse(iso);
+  const nomorBulan = BULAN.indexOf(namaBulan) + 1;
+  const waktuMs = Date.parse(`${tahun}-${String(nomorBulan).padStart(2, '0')}-${hariStr}T${jam}Z`);
   if (nomorBulan === 0 || !Number.isFinite(waktuMs)) throw new Error(`Waktu CSV tidak valid: ${teks}`);
   return waktuMs;
 }
@@ -1957,11 +1763,9 @@ function bacaElevasi(teks) {
 }
 
 async function muatPasutSadeng() {
-  const url = `${import.meta.env.BASE_URL}data/rekonstruksi_pasut_sadeng.csv`;
-  const respons = await fetch(url);
+  const respons = await fetch(`${BASE}data/rekonstruksi_pasut_sadeng.csv`);
   if (!respons.ok) throw new Error(`CSV pasut gagal dimuat (HTTP ${respons.status})`);
-  const csv = await respons.text();
-  const [, ...barisData] = csv.trim().split(/\r?\n/);
+  const [, ...barisData] = (await respons.text()).trim().split(/\r?\n/);
 
   return barisData.map((baris) => {
     const [waktu, observasi, rekonstruksi, residual] = baris.split(',');
@@ -1974,9 +1778,7 @@ async function muatPasutSadeng() {
   });
 }
 
-// ======================================================
-// ALGORITMA METODE ADMIRALTY 29 PIANTAN (696 JAM)
-// ======================================================
+// ---- Metode Admiralty (least squares, 696 jam) ----
 const ADMIRALTY_CONSTITUENTS = [
   { nama: 'M2', speed: 28.9841042 },
   { nama: 'S2', speed: 30.0000000 },
@@ -2001,124 +1803,90 @@ function solveLinearSystem(A, b) {
     if (Math.abs(pivot) < 1e-12) continue;
     for (let j = i; j <= n; j += 1) M[i][j] /= pivot;
     for (let k = 0; k < n; k += 1) {
-      if (k !== i) {
-        const factor = M[k][i];
-        for (let j = i; j <= n; j += 1) M[k][j] -= factor * M[i][j];
-      }
+      if (k === i) continue;
+      const factor = M[k][i];
+      for (let j = i; j <= n; j += 1) M[k][j] -= factor * M[i][j];
     }
   }
-  return M.map(row => row[n]);
+  return M.map((row) => row[n]);
 }
 
 function hitungAdmiralty29Piantan(dataAll, startDateStr) {
   const startMs = Date.parse(`${startDateStr}T00:00:00Z`);
-  const durasi29HariMs = 29 * 24 * 3600 * 1000;
-  const endMs = startMs + durasi29HariMs;
+  const endMs = startMs + 29 * 24 * 3600 * 1000;
 
-  const sampel = dataAll.filter(d => d.waktuMs >= startMs && d.waktuMs < endMs);
+  const sampel = dataAll.filter((d) => d.waktuMs >= startMs && d.waktuMs < endMs);
   if (sampel.length < 600) {
     throw new Error('Rentang 29 piantan melampaui akhir data 2014 (pilih maksimal 2 Des 2014).');
   }
-
-  const valid = sampel.filter(d => Number.isFinite(d.observasiM));
-  if (valid.length < 500) {
-    throw new Error('Terlalu banyak data observasi kosong pada 29 piantan ini.');
-  }
+  const valid = sampel.filter((d) => Number.isFinite(d.observasiM));
+  if (valid.length < 500) throw new Error('Terlalu banyak data observasi kosong pada 29 piantan ini.');
 
   const m = ADMIRALTY_CONSTITUENTS.length;
   const dim = 1 + 2 * m;
   const ATA = Array.from({ length: dim }, () => new Float64Array(dim));
   const ATy = new Float64Array(dim);
+  const row = new Float64Array(dim);
+  row[0] = 1;
 
   const deg2rad = Math.PI / 180;
   for (const d of valid) {
     const tJam = (d.waktuMs - startMs) / 3600000;
-    const row = new Float64Array(dim);
-    row[0] = 1;
     for (let k = 0; k < m; k += 1) {
       const arg = ADMIRALTY_CONSTITUENTS[k].speed * tJam * deg2rad;
       row[1 + 2 * k] = Math.cos(arg);
       row[2 + 2 * k] = Math.sin(arg);
     }
-    const y = d.observasiM;
     for (let i = 0; i < dim; i += 1) {
-      ATy[i] += row[i] * y;
-      for (let j = i; j < dim; j += 1) {
-        ATA[i][j] += row[i] * row[j];
-      }
+      ATy[i] += row[i] * d.observasiM;
+      for (let j = i; j < dim; j += 1) ATA[i][j] += row[i] * row[j];
     }
   }
   for (let i = 0; i < dim; i += 1) {
     for (let j = 0; j < i; j += 1) ATA[i][j] = ATA[j][i];
   }
 
-  const beta = solveLinearSystem(ATA.map(r => Array.from(r)), Array.from(ATy));
-  const s0 = beta[0];
+  const beta = solveLinearSystem(ATA.map((r) => Array.from(r)), Array.from(ATy));
 
   const konstanta = ADMIRALTY_CONSTITUENTS.map((c, k) => {
     const a = beta[1 + 2 * k];
     const b = beta[2 + 2 * k];
-    const amp = Math.hypot(a, b);
     let fase = (Math.atan2(b, a) * 180) / Math.PI;
     if (fase < 0) fase += 360;
-    return { nama: c.nama, amplitudoM: amp, faseDeg: fase };
+    return { nama: c.nama, amplitudoM: Math.hypot(a, b), faseDeg: fase };
   });
 
-  const getAmp = nama => konstanta.find(k => k.nama === nama)?.amplitudoM ?? 0;
-  const m2 = getAmp('M2');
-  const s2 = getAmp('S2');
-  const n2 = getAmp('N2');
-  const k1 = getAmp('K1');
-  const o1 = getAmp('O1');
-  const p1 = getAmp('P1');
+  const [m2, s2, n2, k1, o1, p1] = ['M2', 'S2', 'N2', 'K1', 'O1', 'P1']
+    .map((nama) => konstanta.find((k) => k.nama === nama)?.amplitudoM ?? 0);
 
   const formzahl = (k1 + o1) / Math.max(1e-6, m2 + s2);
-  let tipePasut = 'Campuran condong ganda';
-  if (formzahl <= 0.25) tipePasut = 'Semidiurnal (harian ganda)';
-  else if (formzahl <= 1.5) tipePasut = 'Campuran condong ganda';
-  else if (formzahl <= 3.0) tipePasut = 'Campuran condong tunggal';
-  else tipePasut = 'Diurnal (harian tunggal)';
+  const tipePasut = formzahl <= 0.25 ? 'Semidiurnal (harian ganda)'
+    : formzahl <= 1.5 ? 'Campuran condong ganda'
+      : formzahl <= 3.0 ? 'Campuran condong tunggal'
+        : 'Diurnal (harian tunggal)';
 
-  const mhws = Number((m2 + s2).toFixed(2));
-  const mlws = -mhws;
-  const mhwl = Number((m2 + s2 + 0.5 * (k1 + o1)).toFixed(2));
-  const mlwl = -mhwl;
-  const hhwl = Number((m2 + s2 + k1 + o1).toFixed(2));
-  const llwl = -Number((m2 + s2 + k1 + o1 + 0.01).toFixed(2));
-  const hat = Number((m2 + s2 + n2 + k1 + o1 + p1).toFixed(2));
-  const cd = -hat;
+  const dua = (v) => Number(v.toFixed(2));
+  const mhws = dua(m2 + s2);
+  const mhwl = dua(m2 + s2 + 0.5 * (k1 + o1));
+  const hhwl = dua(m2 + s2 + k1 + o1);
+  const llwl = -dua(m2 + s2 + k1 + o1 + 0.01);
+  const hat = dua(m2 + s2 + n2 + k1 + o1 + p1);
 
   return {
-    s0,
+    s0: beta[0],
     validHours: valid.length,
     konstanta,
     formzahl,
     tipePasut,
-    datum: {
-      HAT: hat,
-      HHWL: hhwl,
-      MHWL: mhwl,
-      MHWS: mhws,
-      MSL: 0.00,
-      MLWS: mlws,
-      MLWL: mlwl,
-      LLWL: llwl,
-      CD: cd,
-    },
+    datum: { HAT: hat, HHWL: hhwl, MHWL: mhwl, MHWS: mhws, MSL: 0.00, MLWS: -mhws, MLWL: -mhwl, LLWL: llwl, CD: -hat },
   };
 }
 
 function tampilkanHasilAdmiralty(hasil) {
-  const box = document.querySelector('#admiraltyResult');
-  const statusEl = document.querySelector('#admiraltyStatus');
+  const box = $('#admiraltyResult');
   if (!box) return;
 
-  const fmt3 = v => v.toLocaleString('id-ID', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-  const fmt2 = v => v.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-  if (statusEl) {
-    statusEl.textContent = `Selesai (${hasil.validHours}/696 jam valid) · MSL lokal (S0) = ${fmt3(hasil.s0)} m`;
-  }
+  isi('#admiraltyStatus', `Selesai (${hasil.validHours}/696 jam valid) · MSL lokal (S0) = ${fmt(hasil.s0)} m`);
 
   Object.assign(datumValuesRelM, hasil.datum);
   perbaruiLabelNilaiDatum();
@@ -2127,8 +1895,8 @@ function tampilkanHasilAdmiralty(hasil) {
   box.innerHTML = `
     <dl class="kv-table" style="margin-bottom:8px;">
       <dt>Formzahl (F)</dt><dd>${hasil.formzahl.toFixed(4)} (${hasil.tipePasut})</dd>
-      <dt>Duduk Tengah (S0)</dt><dd>${fmt3(hasil.s0)} m</dd>
-      <dt>Chart Datum (Z0)</dt><dd>${fmt2(hasil.datum.CD)} m rel MSL</dd>
+      <dt>Duduk Tengah (S0)</dt><dd>${fmt(hasil.s0)} m</dd>
+      <dt>Chart Datum (Z0)</dt><dd>${fmt(hasil.datum.CD, 2)} m rel MSL</dd>
     </dl>
     <details class="nested-box" open>
       <summary>Konstanta Harmonik Admiralty (8 Utama)</summary>
@@ -2138,11 +1906,11 @@ function tampilkanHasilAdmiralty(hasil) {
             <tr><th>Komp.</th><th>Amplitudo (m)</th><th>Fase g (°)</th></tr>
           </thead>
           <tbody>
-            ${hasil.konstanta.map(k => `
+            ${hasil.konstanta.map((k) => `
               <tr>
                 <td>${k.nama}</td>
-                <td>${fmt3(k.amplitudoM)}</td>
-                <td>${fmt2(k.faseDeg)}</td>
+                <td>${fmt(k.amplitudoM)}</td>
+                <td>${fmt(k.faseDeg, 2)}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -2152,22 +1920,19 @@ function tampilkanHasilAdmiralty(hasil) {
   `;
 }
 
-const statusPasut = document.querySelector('#status-pasut');
-const grafikPasut = document.querySelector('#grafik-pasut');
-const centangRataPrs = document.querySelector('#centangRataPrs');
-const filterPasut = document.querySelector('#filter-pasut');
-const inputMulai = document.querySelector('#pasut-mulai');
-const inputSampai = document.querySelector('#pasut-sampai');
-const tombolTampilkan = filterPasut.querySelector('button');
+// ---- Grafik pasut historis 2014 ----
+const statusPasut = $('#status-pasut');
+const grafikPasut = $('#grafik-pasut');
+const centangRataPrs = $('#centangRataPrs');
+const filterPasut = $('#filter-pasut');
+const inputMulai = $('#pasut-mulai');
+const inputSampai = $('#pasut-sampai');
+const tombolTampilkan = $('button', filterPasut);
 const satuHariMs = 24 * 60 * 60 * 1000;
 
-const formatTanggalPasut = new Intl.DateTimeFormat('id-ID', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-});
+const formatTanggalPasut = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-function gambarPasut(data) {
+function gambarPasut(data, rataPrs) {
   const awal = Date.parse(`${inputMulai.value}T00:00:00Z`);
   const sampai = Date.parse(`${inputSampai.value}T00:00:00Z`);
   const akhir = sampai + satuHariMs;
@@ -2179,41 +1944,35 @@ function gambarPasut(data) {
     return;
   }
 
-  const periode = data.filter(d => d.waktuMs >= awal && d.waktuMs < akhir);
-  const nilai = periode.flatMap(d => [d.observasiM, d.rekonstruksiM]).filter(Number.isFinite);
+  const periode = data.filter((d) => d.waktuMs >= awal && d.waktuMs < akhir);
+  const nilai = periode.flatMap((d) => [d.observasiM, d.rekonstruksiM]).filter(Number.isFinite);
 
   if (!nilai.length) {
     statusPasut.textContent = 'Tidak ada data pada rentang ini.';
     return;
   }
 
-  const observasi2014 = data.map(d => d.observasiM).filter(Number.isFinite);
-  const rataPrs = observasi2014.length
-    ? observasi2014.reduce((jumlah, n) => jumlah + n, 0) / observasi2014.length
-    : null;
-
   const tampilkanRata = centangRataPrs.checked && Number.isFinite(rataPrs);
   if (tampilkanRata) nilai.push(rataPrs);
 
   const min = Math.floor(Math.min(...nilai));
   const max = Math.max(min + 1, Math.ceil(Math.max(...nilai)));
-  const yRata = tampilkanRata ? 110 - 95 * (rataPrs - min) / (max - min) : 0;
+  const yDari = (elevasi) => 110 - 95 * (elevasi - min) / (max - min);
+  const yRata = tampilkanRata ? yDari(rataPrs) : 0;
 
-  function garis(kolom) {
+  const garis = (kolom) => {
     let tersambung = false;
-    return periode.map(d => {
+    return periode.map((d) => {
       const elevasi = d[kolom];
       if (!Number.isFinite(elevasi)) {
         tersambung = false;
         return '';
       }
-      const x = 35 + 295 * (d.waktuMs - awal) / (akhir - awal);
-      const y = 110 - 95 * (elevasi - min) / (max - min);
-      const titik = `${tersambung ? 'L' : 'M'} ${x} ${y}`;
+      const titik = `${tersambung ? 'L' : 'M'} ${35 + 295 * (d.waktuMs - awal) / (akhir - awal)} ${yDari(elevasi)}`;
       tersambung = true;
       return titik;
     }).join(' ');
-  }
+  };
 
   grafikPasut.innerHTML = `
     <line x1="35" x2="330" y1="15" y2="15" stroke="#ffffff" stroke-opacity="0.06"/>
@@ -2228,29 +1987,31 @@ function gambarPasut(data) {
     <path d="${garis('rekonstruksiM')}" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
   `;
 
-  const kosong = periode.filter(d => d.observasiM === null).length;
+  const kosong = periode.filter((d) => d.observasiM === null).length;
   statusPasut.textContent = `${periode.length} jam data (${kosong} jam tanpa observasi).`;
 }
 
 muatPasutSadeng()
-  .then(data => {
-    tombolTampilkan.disabled = false;
-    filterPasut.addEventListener('submit', event => {
-      event.preventDefault();
-      gambarPasut(data);
-    });
-    centangRataPrs.addEventListener('change', () => gambarPasut(data));
-    gambarPasut(data);
+  .then((data) => {
+    const observasi = data.map((d) => d.observasiM).filter(Number.isFinite);
+    const rataPrs = observasi.length ? observasi.reduce((j, n) => j + n, 0) / observasi.length : null;
+    const gambar = () => gambarPasut(data, rataPrs);
 
-    const admStart = document.querySelector('#admiraltyStart');
-    const admBtn = document.querySelector('#admiraltyRunBtn');
+    tombolTampilkan.disabled = false;
+    filterPasut.addEventListener('submit', (event) => {
+      event.preventDefault();
+      gambar();
+    });
+    centangRataPrs.addEventListener('change', gambar);
+    gambar();
+
+    const admStart = $('#admiraltyStart');
+    const admBtn = $('#admiraltyRunBtn');
     const jalankanAdmiralty = () => {
       try {
-        const res = hitungAdmiralty29Piantan(data, admStart?.value || '2014-01-01');
-        tampilkanHasilAdmiralty(res);
+        tampilkanHasilAdmiralty(hitungAdmiralty29Piantan(data, admStart?.value || '2014-01-01'));
       } catch (err) {
-        const st = document.querySelector('#admiraltyStatus');
-        if (st) st.textContent = err.message;
+        isi('#admiraltyStatus', err.message);
       }
     };
     if (admBtn) {
@@ -2259,7 +2020,7 @@ muatPasutSadeng()
     }
     jalankanAdmiralty();
   })
-  .catch(error => {
+  .catch((error) => {
     statusPasut.textContent = `Grafik gagal dimuat. ${error.message}`;
     console.error(error);
   });
@@ -2269,71 +2030,56 @@ muatPasutSadeng()
 // ======================================================
 let ambangPasut = null;
 let masukanStatusPasut = null;
-
-const fmtStatus = v => v.toLocaleString('id-ID', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const pilStatus = $$('.sadeng-pil span');
+const teksStatusPasut = $('#sadeng-status-teks');
 
 function setAmbangPasut(komponen) {
-  const amp = nama => komponen.find(k => k.nama === nama)?.amplitudoM;
-  const [m2, s2, k1, o1] = ['M2', 'S2', 'K1', 'O1'].map(amp);
+  const [m2, s2, k1, o1] = ['M2', 'S2', 'K1', 'O1'].map((nama) => komponen.find((k) => k.nama === nama)?.amplitudoM);
   if (![m2, s2, k1, o1].every(Number.isFinite)) return;
 
   ambangPasut = { tinggi: m2 + s2, ekstrem: m2 + s2 + k1 + o1 };
-  document.querySelector('#sadeng-status-ambang').textContent =
-    `Pasang tinggi ≥ ${fmtStatus(ambangPasut.tinggi)} m (MHWS) · ` +
-    `Pasang ekstrem ≥ ${fmtStatus(ambangPasut.ekstrem)} m (HHWL).`;
+  isi('#sadeng-status-ambang',
+    `Pasang tinggi ≥ ${fmt(ambangPasut.tinggi)} m (MHWS) · ` +
+    `Pasang ekstrem ≥ ${fmt(ambangPasut.ekstrem)} m (HHWL).`);
 
   if (masukanStatusPasut) perbaruiStatusPasut(masukanStatusPasut.meter);
 }
 
 function perbaruiStatusPasut(meter) {
   masukanStatusPasut = { meter };
-  const teks = document.querySelector('#sadeng-status-teks');
-  if (!teks) return;
+  if (!teksStatusPasut) return;
 
   if (!ambangPasut) {
-    teks.textContent = 'Menunggu konstanta T_TIDE…';
+    teksStatusPasut.textContent = 'Menunggu konstanta T_TIDE…';
     return;
   }
 
-  let level = 0;
-  if (meter >= ambangPasut.ekstrem) level = 2;
-  else if (meter >= ambangPasut.tinggi) level = 1;
+  const level = meter >= ambangPasut.ekstrem ? 2 : meter >= ambangPasut.tinggi ? 1 : 0;
+  pilStatus.forEach((pil) => pil.classList.toggle('aktif', Number(pil.dataset.lv) === level));
+  teksStatusPasut.dataset.lv = String(level);
 
-  document.querySelectorAll('.sadeng-pil span').forEach((pil) => {
-    pil.classList.toggle('aktif', Number(pil.dataset.lv) === level);
-  });
-  teks.dataset.lv = String(level);
-
-  const posisi = `${fmtStatus(meter)} m relatif`;
-  if (level === 0) {
-    teks.textContent = `${posisi} · ${fmtStatus(ambangPasut.tinggi - meter)} m di bawah pasang tinggi`;
-  } else if (level === 1) {
-    teks.textContent = `${posisi} · ${fmtStatus(ambangPasut.ekstrem - meter)} m di bawah pasang ekstrem`;
-  } else {
-    teks.textContent = `${posisi} · melampaui pasang ekstrem ${fmtStatus(meter - ambangPasut.ekstrem)} m`;
-  }
+  const posisi = `${fmt(meter)} m relatif`;
+  teksStatusPasut.textContent = [
+    `${posisi} · ${fmt(ambangPasut.tinggi - meter)} m di bawah pasang tinggi`,
+    `${posisi} · ${fmt(ambangPasut.ekstrem - meter)} m di bawah pasang ekstrem`,
+    `${posisi} · melampaui pasang ekstrem ${fmt(meter - ambangPasut.ekstrem)} m`,
+  ][level];
 }
 
-let cuacaTerkini = { hujanMm: 0, kodeCuaca: null };
+const arahMataAngin = (derajatArah) => ['U', 'TL', 'T', 'TG', 'S', 'BD', 'B', 'BL'][Math.round(derajatArah / 45) % 8];
 
-async function ambilJson(url) {
-  const respons = await fetch(url);
-  if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
-  return respons.json();
+function kondisiCuaca(kode) {
+  if (kode === 0) return 'CERAH';
+  if (kode === 1 || kode === 2) return 'CERAH BERAWAN';
+  if (kode === 3) return 'OVERCAST / BERAWAN';
+  if (kode === 45 || kode === 48) return 'BERKABUT';
+  if ([51, 53, 55, 56, 57].includes(kode)) return 'GERIMIS';
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(kode)) return 'HUJAN';
+  if ([95, 96, 99].includes(kode)) return 'BADAI PETIR';
+  return 'TIDAK TERSEDIA';
 }
 
 async function perbaruiCuacaSadeng() {
-  const isi = (id, teks) => {
-    const el = document.querySelector(id);
-    if (el) el.textContent = teks;
-  };
-  const angka = (nilai, desimal = 1) =>
-    Number.isFinite(nilai)
-      ? nilai.toLocaleString('id-ID', { minimumFractionDigits: desimal, maximumFractionDigits: desimal })
-      : null;
-  const arahMataAngin = (derajat) =>
-    ['U', 'TL', 'T', 'TG', 'S', 'BD', 'B', 'BL'][Math.round(derajat / 45) % 8];
-
   const lokasi = { latitude: '-8.190194444', longitude: '110.7979833' };
 
   const urlCuaca = new URL('https://api.open-meteo.com/v1/forecast');
@@ -2361,27 +2107,15 @@ async function perbaruiCuacaSadeng() {
     const c = hasilCuaca.value.current;
     const kode = c.weather_code;
 
-    let kondisi = 'TIDAK TERSEDIA';
-    if (kode === 0) kondisi = 'CERAH';
-    else if (kode === 1 || kode === 2) kondisi = 'CERAH BERAWAN';
-    else if (kode === 3) kondisi = 'OVERCAST / BERAWAN';
-    else if (kode === 45 || kode === 48) kondisi = 'BERKABUT';
-    else if ([51, 53, 55, 56, 57].includes(kode)) kondisi = 'GERIMIS';
-    else if ([61, 63, 65, 66, 67, 80, 81, 82].includes(kode)) kondisi = 'HUJAN';
-    else if ([95, 96, 99].includes(kode)) kondisi = 'BADAI PETIR';
-
-    isi('#sadeng-suhu', angka(c.temperature_2m));
-    isi('#sadeng-cuaca', `${kondisi} · ${c.time.slice(11, 16)} WIB`);
-
-    const hujanStr = angka(c.precipitation);
-    isi('#sadeng-hujan', hujanStr !== null ? hujanStr : '—');
+    isi('#sadeng-suhu', fmt(c.temperature_2m, 1));
+    isi('#sadeng-cuaca', `${kondisiCuaca(kode)} · ${c.time.slice(11, 16)} WIB`);
+    isi('#sadeng-hujan', fmt(c.precipitation, 1));
     isi('#sadeng-hujan-sub', (c.precipitation ?? 0) > 0 ? 'Hujan terdeteksi' : 'Tidak hujan');
-
-    isi('#sadeng-lembap', angka(c.relative_humidity_2m, 0) !== null ? `${angka(c.relative_humidity_2m, 0)} %` : '—');
-    isi('#sadeng-tekanan', angka(c.pressure_msl) !== null ? `${angka(c.pressure_msl)} hPa` : '—');
+    isi('#sadeng-lembap', satuan(c.relative_humidity_2m, 0, '%'));
+    isi('#sadeng-tekanan', satuan(c.pressure_msl, 1, 'hPa'));
 
     if (Number.isFinite(c.wind_speed_10m)) {
-      isi('#sadeng-angin', angka(c.wind_speed_10m));
+      isi('#sadeng-angin', fmt(c.wind_speed_10m, 1));
       const arah = Number.isFinite(c.wind_direction_10m)
         ? `dari ${Math.round(c.wind_direction_10m)}° ${arahMataAngin(c.wind_direction_10m)}` : '';
       const kategori = c.wind_speed_10m < 12 ? 'Lemah' : c.wind_speed_10m < 28 ? 'Sedang' : 'Kencang';
@@ -2393,19 +2127,20 @@ async function perbaruiCuacaSadeng() {
 
     if (Number.isFinite(c.pressure_msl)) {
       const surgeM = (1013.25 - c.pressure_msl) / 100;
-      isi('#sadeng-surge', `${surgeM > 0 ? '+' : ''}${angka(surgeM, 3)} m`);
+      isi('#sadeng-surge', `${surgeM > 0 ? '+' : ''}${fmt(surgeM)} m`);
     } else {
       isi('#sadeng-surge', '—');
     }
 
-    cuacaTerkini = {
-      hujanMm: Number.isFinite(c.precipitation) ? c.precipitation : 0,
-      kodeCuaca: kode ?? null,
-      awanPersen: Number.isFinite(c.cloud_cover) ? c.cloud_cover : 0,
-      anginMs: Number.isFinite(c.wind_speed_10m) ? c.wind_speed_10m / 3.6 : 0,
-      arahAnginDeg: Number.isFinite(c.wind_direction_10m) ? c.wind_direction_10m : 0,
-    };
-    window.dispatchEvent(new CustomEvent('sadeng:cuaca', { detail: cuacaTerkini }));
+    window.dispatchEvent(new CustomEvent('sadeng:cuaca', {
+      detail: {
+        hujanMm: Number.isFinite(c.precipitation) ? c.precipitation : 0,
+        kodeCuaca: kode ?? null,
+        awanPersen: Number.isFinite(c.cloud_cover) ? c.cloud_cover : 0,
+        anginMs: Number.isFinite(c.wind_speed_10m) ? c.wind_speed_10m / 3.6 : 0,
+        arahAnginDeg: Number.isFinite(c.wind_direction_10m) ? c.wind_direction_10m : 0,
+      },
+    }));
   } else {
     isi('#sadeng-suhu', '—');
     isi('#sadeng-cuaca', 'DATA CUACA TIDAK TERSEDIA');
@@ -2414,8 +2149,8 @@ async function perbaruiCuacaSadeng() {
 
   const laut = hasilLaut.status === 'fulfilled' ? hasilLaut.value.current : null;
   if (Number.isFinite(laut?.wave_height)) {
-    isi('#sadeng-gelombang', `${angka(laut.wave_height, 2)} m`);
-    const periode = Number.isFinite(laut.wave_period) ? `Periode ${angka(laut.wave_period)} s` : '';
+    isi('#sadeng-gelombang', `${fmt(laut.wave_height, 2)} m`);
+    const periode = Number.isFinite(laut.wave_period) ? `Periode ${fmt(laut.wave_period, 1)} s` : '';
     const arah = Number.isFinite(laut.wave_direction) ? `dari ${arahMataAngin(laut.wave_direction)}` : '';
     isi('#sadeng-gelombang-detail', [periode, arah].filter(Boolean).join(' · ') || 'Open-Meteo Marine');
   } else {
@@ -2431,69 +2166,64 @@ setInterval(perbaruiCuacaSadeng, 15 * 60 * 1000);
 // 12. PREDIKSI PASUT SADENG (PANEL KANAN)
 // ======================================================
 async function pasangPrediksiSadeng() {
-  const bagian = document.querySelector('#panel-prediksi-card');
+  const bagian = $('#panel-prediksi-card');
   if (!bagian) return;
 
-  const form = bagian.querySelector('#prediksi-form');
-  const tanggal = form.querySelector('.tanggal');
-  const pilihan = form.querySelector('#prediksi-rentang');
-  const tampilkan = form.querySelector('button');
-  const slider = bagian.querySelector('.slider');
-  const tombolSekarang = bagian.querySelector('.sekarang');
-  const tombolBergulir = bagian.querySelector('.bergulir');
-  const tombolPutar = bagian.querySelector('.putar');
-  const kecepatan = bagian.querySelector('.kecepatan');
-  const info = bagian.querySelector('.rentang');
-  const status = bagian.querySelector('.status');
-  const kurva = bagian.querySelector('.kurva');
-  const centangNol = bagian.querySelector('.centang-nol-prediksi');
-  const garisNol = bagian.querySelector('.garis-nol-prediksi');
-  const labelNolKanan = bagian.querySelector('.label-nol-kanan');
-  const penanda = bagian.querySelector('.penanda');
-  const titik = bagian.querySelector('.titik');
-  const waktuBesarEl = bagian.querySelector('#prediksi-waktu-besar');
-  const batasAwalEl = bagian.querySelector('#prediksi-batas-awal');
-  const batasAkhirEl = bagian.querySelector('#prediksi-batas-akhir');
+  const form = $('#prediksi-form', bagian);
+  const tanggal = $('.tanggal', form);
+  const pilihan = $('#prediksi-rentang', form);
+  const tampilkan = $('button', form);
+  const slider = $('.slider', bagian);
+  const tombolSekarang = $('.sekarang', bagian);
+  const tombolBergulir = $('.bergulir', bagian);
+  const tombolPutar = $('.putar', bagian);
+  const kecepatan = $('.kecepatan', bagian);
+  const info = $('.rentang', bagian);
+  const status = $('.status', bagian);
+  const kurva = $('.kurva', bagian);
+  const centangNol = $('.centang-nol-prediksi', bagian);
+  const garisNol = $('.garis-nol-prediksi', bagian);
+  const labelNolKanan = $('.label-nol-kanan', bagian);
+  const penanda = $('.penanda', bagian);
+  const titik = $('.titik', bagian);
+  const waktuBesarEl = $('#prediksi-waktu-besar', bagian);
+  const batasAwalEl = $('#prediksi-batas-awal', bagian);
+  const batasAkhirEl = $('#prediksi-batas-akhir', bagian);
+  const gridG = $('.grid-lines', bagian);
+  const grafikPrediksi = $('#grafik-prediksi-svg', bagian);
+  const wl = { waktu: $('#wl-time'), rel: $('#wl-rel'), elips: $('#wl-ellipsoid') };
 
-  centangNol.addEventListener('change', () => {
+  const aturVisibilitasNol = () => {
     const vis = centangNol.checked ? 'visible' : 'hidden';
     garisNol.setAttribute('visibility', vis);
-    if (labelNolKanan) labelNolKanan.setAttribute('visibility', vis);
-  });
+    labelNolKanan?.setAttribute('visibility', vis);
+  };
+  centangNol.addEventListener('change', aturVisibilitasNol);
 
   const menit = 60_000;
   const hari = 24 * 60 * menit;
   const offsetWIB = 7 * 60 * menit;
 
-  const formatWaktu = new Intl.DateTimeFormat('id-ID', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Asia/Jakarta',
-  });
-
+  const formatWaktu = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' });
   const formatSumbu = new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-    timeZone: 'Asia/Jakarta',
+    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Jakarta',
   });
+  const formatHariWIB = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'long' });
+  const formatJamWIB = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
+  const formatTahunWIB = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', year: 'numeric' });
 
-  const tanggalWIB = ms => new Date(ms + offsetWIB).toISOString().slice(0, 10);
-
-  const waktuLengkapWIB = ms => {
+  const tanggalWIB = (ms) => new Date(ms + offsetWIB).toISOString().slice(0, 10);
+  const waktuLengkapWIB = (ms) => {
     const d = new Date(ms + offsetWIB).toISOString();
     return `${d.slice(0, 10)} ${d.slice(11, 19)} WIB`;
   };
 
   try {
-    const url = `${import.meta.env.BASE_URL}data/prediksi_pasut_sadeng.csv`;
-    const respons = await fetch(url);
+    const respons = await fetch(`${BASE}data/prediksi_pasut_sadeng.csv`);
     if (!respons.ok) throw new Error(`CSV gagal dimuat (HTTP ${respons.status}).`);
 
     const [header, ...baris] = (await respons.text()).trim().split(/\r?\n/);
-    const bersihkan = teks => teks.trim().replace(/^"|"$/g, '');
+    const bersihkan = (teks) => teks.trim().replace(/^"|"$/g, '');
 
     if (header.split(',').map(bersihkan).join(',') !== 'Waktu_UTC,Prediksi_rel_m') {
       throw new Error('Header CSV harus Waktu_UTC,Prediksi_rel_m.');
@@ -2511,44 +2241,33 @@ async function pasangPrediksiSadeng() {
 
     const awalCSV = data[0].waktuMs;
     const akhirCSV = data[data.length - 1].waktuMs;
-    const tanggalPasut = document.querySelector('#sadeng-tanggal-pasut');
-    const pasutTinggi = document.querySelector('#sadeng-pasut-tinggi');
-    const pasutTinggiJam = document.querySelector('#sadeng-pasut-tinggi-jam');
-    const pasutRendah = document.querySelector('#sadeng-pasut-rendah');
-    const pasutRendahJam = document.querySelector('#sadeng-pasut-rendah-jam');
 
-    const formatHariWIB = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'long' });
-    const formatJamWIB = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
-    const formatTinggiPasut = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-    const formatTahunWIB = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', year: 'numeric' });
+    // Sampel tertinggi & terendah dari daftar
+    const ekstrem = (sampel) => sampel.reduce(
+      (h, s) => ({
+        tinggi: s.elevasiM > h.tinggi.elevasiM ? s : h.tinggi,
+        rendah: s.elevasiM < h.rendah.elevasiM ? s : h.rendah,
+      }),
+      { tinggi: sampel[0], rendah: sampel[0] },
+    );
 
+    // ---- Kartu hidrografi ----
     function isiKartuHidrografi() {
-      let tertinggi = data[0];
-      let terendah = data[0];
-      for (const sampel of data) {
-        if (sampel.elevasiM > tertinggi.elevasiM) tertinggi = sampel;
-        if (sampel.elevasiM < terendah.elevasiM) terendah = sampel;
-      }
+      const { tinggi, rendah } = ekstrem(data);
+      const elipsoid = (relM) => `${fmt(tinggiAirElipsoidM(relM))} m elipsoid`;
+      const waktu = (s) => `${formatHariWIB.format(s.waktuMs)} · ${formatJamWIB.format(s.waktuMs)} WIB`;
 
-      const periode = `${formatTahunWIB.format(awalCSV)}–${formatTahunWIB.format(akhirCSV - 1)}`;
-      const elipsoid = relM => `${formatTinggiPasut.format(tinggiAirElipsoidM(relM))} m elipsoid`;
-      const waktu = sampel => `${formatHariWIB.format(sampel.waktuMs)} · ${formatJamWIB.format(sampel.waktuMs)} WIB`;
-      const isi = (selektor, teks) => {
-        const el = document.querySelector(selektor);
-        if (el) el.textContent = teks;
-      };
-
-      isi('#sadeng-hidro-periode', periode);
-      isi('#sadeng-hidro-acuan', `${tideZeroEllipsoidM === TIDE_ZERO_DEFAULT_M ? 'acuan awal' : 'offset manual'} ${formatTinggiPasut.format(tideZeroEllipsoidM)} m`);
+      isi('#sadeng-hidro-periode', `${formatTahunWIB.format(awalCSV)}–${formatTahunWIB.format(akhirCSV - 1)}`);
+      isi('#sadeng-hidro-acuan', `${tideZeroEllipsoidM === TIDE_ZERO_DEFAULT_M ? 'acuan awal' : 'offset manual'} ${fmt(tideZeroEllipsoidM)} m`);
       isi('#sadeng-hidro-msl', `0,000 m rel · ${elipsoid(0)}`);
-      isi('#sadeng-hidro-tinggi', `${formatTinggiPasut.format(tertinggi.elevasiM)} m`);
-      isi('#sadeng-hidro-tinggi-detail', `${elipsoid(tertinggi.elevasiM)} · ${waktu(tertinggi)}`);
-      isi('#sadeng-hidro-rendah', `${formatTinggiPasut.format(terendah.elevasiM)} m`);
-      isi('#sadeng-hidro-rendah-detail', `${elipsoid(terendah.elevasiM)} · ${waktu(terendah)}`);
+      isi('#sadeng-hidro-tinggi', `${fmt(tinggi.elevasiM)} m`);
+      isi('#sadeng-hidro-tinggi-detail', `${elipsoid(tinggi.elevasiM)} · ${waktu(tinggi)}`);
+      isi('#sadeng-hidro-rendah', `${fmt(rendah.elevasiM)} m`);
+      isi('#sadeng-hidro-rendah-detail', `${elipsoid(rendah.elevasiM)} · ${waktu(rendah)}`);
     }
-
     isiKartuHidrografi();
 
+    // ---- Pasang surut harian (ekstrem hari ini) ----
     let hariPasutTerakhir;
 
     function perbaruiPasutHariIni() {
@@ -2560,52 +2279,30 @@ async function pasangPrediksiSadeng() {
       const tglStr = formatHariWIB.format(awalHariWIB);
 
       if (awalHariWIB < awalCSV || akhirHariWIB > akhirCSV) {
-        tanggalPasut.textContent = `${tglStr} · cakupan CSV tidak lengkap`;
+        isi('#sadeng-tanggal-pasut', `${tglStr} · cakupan CSV tidak lengkap`);
         return;
       }
 
       const sampelHariIni = data.filter(({ waktuMs, elevasiM }) =>
-        waktuMs >= awalHariWIB && waktuMs < akhirHariWIB && Number.isFinite(elevasiM),
-      );
+        waktuMs >= awalHariWIB && waktuMs < akhirHariWIB && Number.isFinite(elevasiM));
       if (!sampelHariIni.length) return;
 
-      let tertinggi = sampelHariIni[0];
-      let terendah = sampelHariIni[0];
-      for (const sampel of sampelHariIni) {
-        if (sampel.elevasiM > tertinggi.elevasiM) tertinggi = sampel;
-        if (sampel.elevasiM < terendah.elevasiM) terendah = sampel;
-      }
-
-      tanggalPasut.textContent = `${tglStr} (prediksi harmonik 10 menit)`;
-      pasutTinggi.textContent = `${formatTinggiPasut.format(tertinggi.elevasiM)} m`;
-      if (pasutTinggiJam) pasutTinggiJam.textContent = `pukul ${formatJamWIB.format(tertinggi.waktuMs)} WIB`;
-      pasutRendah.textContent = `${formatTinggiPasut.format(terendah.elevasiM)} m`;
-      if (pasutRendahJam) pasutRendahJam.textContent = `pukul ${formatJamWIB.format(terendah.waktuMs)} WIB`;
+      const { tinggi, rendah } = ekstrem(sampelHariIni);
+      isi('#sadeng-tanggal-pasut', `${tglStr} (prediksi harmonik 10 menit)`);
+      isi('#sadeng-pasut-tinggi', `${fmt(tinggi.elevasiM)} m`);
+      isi('#sadeng-pasut-tinggi-jam', `pukul ${formatJamWIB.format(tinggi.waktuMs)} WIB`);
+      isi('#sadeng-pasut-rendah', `${fmt(rendah.elevasiM)} m`);
+      isi('#sadeng-pasut-rendah-jam', `pukul ${formatJamWIB.format(rendah.waktuMs)} WIB`);
     }
-
     perbaruiPasutHariIni();
     setInterval(perbaruiPasutHariIni, 60 * 1000);
 
+    // ---- Grafik batang pasut harian ----
     let datumBatang = null;
     let cacheBatang = { awal: null, tinggi: null, rendah: null, sampel: [] };
 
-    const formatBatang = new Intl.NumberFormat('id-ID', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-
-    function hitungDatumBatang() {
-      let maks = -Infinity;
-      let min = Infinity;
-      for (const { elevasiM } of data) {
-        if (elevasiM > maks) maks = elevasiM;
-        if (elevasiM < min) min = elevasiM;
-      }
-      return { hhwl: maks, msl: 0, llwl: min };
-    }
-
     function gambarBatangPasut() {
-      const svg = document.querySelector('#sadeng-batang-pasut');
+      const svg = $('#sadeng-batang-pasut');
       if (!svg) return;
 
       const sekarang = Date.now();
@@ -2617,18 +2314,15 @@ async function pasangPrediksiSadeng() {
         return;
       }
 
-      if (!datumBatang) datumBatang = hitungDatumBatang();
+      if (!datumBatang) {
+        const { tinggi, rendah } = ekstrem(data);
+        datumBatang = { hhwl: tinggi.elevasiM, msl: 0, llwl: rendah.elevasiM };
+      }
 
       if (cacheBatang.awal !== awalHari) {
-        const sampel = data.filter(d => d.waktuMs >= awalHari && d.waktuMs < akhirHari);
+        const sampel = data.filter((d) => d.waktuMs >= awalHari && d.waktuMs < akhirHari);
         if (!sampel.length) return;
-        let tinggi = sampel[0];
-        let rendah = sampel[0];
-        for (const s of sampel) {
-          if (s.elevasiM > tinggi.elevasiM) tinggi = s;
-          if (s.elevasiM < rendah.elevasiM) rendah = s;
-        }
-        cacheBatang = { awal: awalHari, tinggi, rendah, sampel };
+        cacheBatang = { awal: awalHari, ...ekstrem(sampel), sampel };
       }
 
       const { tinggi, rendah, sampel } = cacheBatang;
@@ -2647,7 +2341,7 @@ async function pasangPrediksiSadeng() {
       const { hhwl, msl, llwl } = datumBatang;
       const vMin = Math.min(llwl, rendah.elevasiM) - 0.25;
       const vMaks = Math.max(hhwl, tinggi.elevasiM) + 0.25;
-      const y = v => 170 - 156 * (v - vMin) / (vMaks - vMin);
+      const y = (v) => 170 - 156 * (v - vMin) / (vMaks - vMin);
       const kiri = 36;
       const kanan = 228;
 
@@ -2655,16 +2349,16 @@ async function pasangPrediksiSadeng() {
       for (let v = Math.ceil(vMin * 2) / 2; v <= vMaks; v += 0.5) {
         sumbu += `
           <line x1="${kiri}" x2="${kanan}" y1="${y(v)}" y2="${y(v)}" stroke="#ffffff" stroke-opacity="0.07"/>
-          <text x="${kiri - 5}" y="${y(v) + 3}" text-anchor="end" fill="#94a3b8" font-size="9">${formatBatang.format(v)}</text>`;
+          <text x="${kiri - 5}" y="${y(v) + 3}" text-anchor="end" fill="#94a3b8" font-size="9">${fmt(v, 2)}</text>`;
       }
 
       const garisDatum = (nilai, nama) => `
         <line x1="${kiri}" x2="${kanan}" y1="${y(nilai)}" y2="${y(nilai)}" stroke="#d5dde8" stroke-opacity="0.65" stroke-dasharray="5 4"/>
-        <text x="${kanan + 5}" y="${y(nilai) + 3}" fill="#d5dde8" font-size="9" font-weight="700">${nama} ${formatBatang.format(nilai)}</text>`;
+        <text x="${kanan + 5}" y="${y(nilai) + 3}" fill="#d5dde8" font-size="9" font-weight="700">${nama} ${fmt(nilai, 2)}</text>`;
 
       const batang = (nilai, x, id) => `
         <rect x="${x}" y="${y(nilai)}" width="48" height="${170 - y(nilai)}" rx="6" fill="url(#${id})"/>
-        <text x="${x + 24}" y="${y(nilai) + 14}" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" stroke="#00000066" stroke-width="2" paint-order="stroke">${formatBatang.format(nilai)}</text>`;
+        <text x="${x + 24}" y="${y(nilai) + 14}" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" stroke="#00000066" stroke-width="2" paint-order="stroke">${fmt(nilai, 2)}</text>`;
 
       const yKini = y(sekarangM);
 
@@ -2685,12 +2379,12 @@ async function pasangPrediksiSadeng() {
         ${garisDatum(llwl, 'LLWL')}
         <line x1="${kiri}" x2="${kanan}" y1="${yKini}" y2="${yKini}" stroke="#ff4d6d" stroke-width="2"/>
         <rect x="${kanan + 3}" y="${yKini - 9}" width="64" height="18" rx="4" fill="#ff4d6d"/>
-        <text x="${kanan + 35}" y="${yKini + 4}" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">${formatBatang.format(sekarangM)} m</text>`;
+        <text x="${kanan + 35}" y="${yKini + 4}" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">${fmt(sekarangM, 2)} m</text>`;
     }
-
     gambarBatangPasut();
     setInterval(gambarBatangPasut, 60 * 1000);
 
+    // ---- Timeline & grafik prediksi ----
     let awalGrafik;
     let akhirGrafik;
     let minimum;
@@ -2717,12 +2411,11 @@ async function pasangPrediksiSadeng() {
       const kanan = data[i];
       if (i === 0 || kanan.waktuMs === ms) return kanan.elevasiM;
       const kiri = data[i - 1];
-      const fraksi = (ms - kiri.waktuMs) / (kanan.waktuMs - kiri.waktuMs);
-      return kiri.elevasiM + fraksi * (kanan.elevasiM - kiri.elevasiM);
+      return kiri.elevasiM + ((ms - kiri.waktuMs) / (kanan.waktuMs - kiri.waktuMs)) * (kanan.elevasiM - kiri.elevasiM);
     }
 
-    const posisiX = ms => 36 + 250 * (ms - awalGrafik) / (akhirGrafik - awalGrafik);
-    const posisiY = meter => 136 - 120 * (meter - minimum) / (maksimum - minimum);
+    const posisiX = (ms) => 36 + 250 * (ms - awalGrafik) / (akhirGrafik - awalGrafik);
+    const posisiY = (meter) => 136 - 120 * (meter - minimum) / (maksimum - minimum);
 
     function tampilkanWaktu(ms) {
       const meter = elevasiPada(ms);
@@ -2740,16 +2433,11 @@ async function pasangPrediksiSadeng() {
 
       slider.value = Math.round((ms - awalGrafik) / menit);
 
-      if (waktuBesarEl) waktuBesarEl.textContent = waktuLengkapWIB(ms);
-
-      const wlTime = document.querySelector('#wl-time');
-      const wlRel = document.querySelector('#wl-rel');
-      const wlEll = document.querySelector('#wl-ellipsoid');
-      const hudWater = document.querySelector('#hud-water');
-      if (wlTime) wlTime.textContent = `${formatJamWIB.format(ms)} WIB`;
-      if (wlRel) wlRel.textContent = `${meter >= 0 ? '+' : ''}${meter.toFixed(3)} m`;
-      if (wlEll) wlEll.textContent = `${tinggiAirM.toFixed(3)} m`;
-      if (hudWater) hudWater.textContent = `${tinggiAirM.toFixed(2)} m`;
+      tulis(waktuBesarEl, waktuLengkapWIB(ms));
+      tulis(wl.waktu, `${formatJamWIB.format(ms)} WIB`);
+      tulis(wl.rel, `${meter >= 0 ? '+' : ''}${meter.toFixed(3)} m`);
+      tulis(wl.elips, `${tinggiAirM.toFixed(3)} m`);
+      tulis(hud.water, `${tinggiAirM.toFixed(2)} m`);
 
       status.textContent =
         `${formatWaktu.format(ms)} WIB · ${meter.toFixed(3)} m relatif · ` +
@@ -2774,21 +2462,16 @@ async function pasangPrediksiSadeng() {
         { waktuMs: batas, elevasiM: elevasiPada(batas) },
       ];
 
-      const nilai = sampel.map(d => d.elevasiM);
+      const nilai = sampel.map((d) => d.elevasiM);
       minimum = Math.min(-0.5, ...nilai);
       maksimum = Math.max(0.5, ...nilai, minimum + 0.01);
 
       const yNol = posisiY(0);
-      const visNol = centangNol.checked ? 'visible' : 'hidden';
       garisNol.setAttribute('y1', yNol);
       garisNol.setAttribute('y2', yNol);
-      garisNol.setAttribute('visibility', visNol);
-      if (labelNolKanan) {
-        labelNolKanan.setAttribute('y', yNol + 3);
-        labelNolKanan.setAttribute('visibility', visNol);
-      }
+      labelNolKanan?.setAttribute('y', yNol + 3);
+      aturVisibilitasNol();
 
-      const gridG = bagian.querySelector('.grid-lines');
       if (gridG) {
         let gHtml = '';
         for (let i = 1; i <= 4; i += 1) {
@@ -2802,18 +2485,16 @@ async function pasangPrediksiSadeng() {
         gridG.innerHTML = gHtml;
       }
 
-      bagian.querySelector('.atas').textContent = maksimum.toFixed(1);
-      bagian.querySelector('.tengah-y').textContent = ((maksimum + minimum) / 2).toFixed(1);
-      bagian.querySelector('.bawah').textContent = minimum.toFixed(1);
-      bagian.querySelector('.awal').textContent = formatSumbu.format(mulai);
-      bagian.querySelector('.akhir').textContent = formatSumbu.format(batas);
+      $('.atas', bagian).textContent = maksimum.toFixed(1);
+      $('.tengah-y', bagian).textContent = ((maksimum + minimum) / 2).toFixed(1);
+      $('.bawah', bagian).textContent = minimum.toFixed(1);
+      $('.awal', bagian).textContent = formatSumbu.format(mulai);
+      $('.akhir', bagian).textContent = formatSumbu.format(batas);
 
-      if (batasAwalEl) batasAwalEl.textContent = tanggalWIB(mulai);
-      if (batasAkhirEl) batasAkhirEl.textContent = tanggalWIB(batas);
+      tulis(batasAwalEl, tanggalWIB(mulai));
+      tulis(batasAkhirEl, tanggalWIB(batas));
 
-      kurva.setAttribute('d', sampel.map((d, i) =>
-        `${i === 0 ? 'M' : 'L'} ${posisiX(d.waktuMs)} ${posisiY(d.elevasiM)}`,
-      ).join(' '));
+      kurva.setAttribute('d', sampel.map((d, i) => `${i === 0 ? 'M' : 'L'} ${posisiX(d.waktuMs)} ${posisiY(d.elevasiM)}`).join(' '));
 
       info.textContent = `${formatWaktu.format(mulai)} → ${formatWaktu.format(batas)} WIB`;
       slider.max = (batas - mulai) / menit;
@@ -2881,11 +2562,9 @@ async function pasangPrediksiSadeng() {
         tanggal.value = hariIni;
         pilihan.value = 'harian';
 
-        if (awalGrafik !== tengahMalam || akhirGrafik !== tengahMalam + hari) {
-          if (!gambarRentang()) {
-            jeda();
-            return;
-          }
+        if ((awalGrafik !== tengahMalam || akhirGrafik !== tengahMalam + hari) && !gambarRentang()) {
+          jeda();
+          return;
         }
         tampilkanWaktu(sekarang);
         tombolSekarang.textContent = 'Jeda';
@@ -2918,7 +2597,7 @@ async function pasangPrediksiSadeng() {
     tombolSekarang.addEventListener('click', () => pilihModeOtomatis('sekarang'));
     tombolBergulir.addEventListener('click', () => pilihModeOtomatis('bergulir'));
 
-    form.addEventListener('submit', event => {
+    form.addEventListener('submit', (event) => {
       event.preventDefault();
       jeda();
       gambarRentang();
@@ -2929,29 +2608,24 @@ async function pasangPrediksiSadeng() {
       tampilkanWaktu(awalGrafik + Number(slider.value) * menit);
     });
 
-    const grafikPrediksi = bagian.querySelector('#grafik-prediksi-svg');
+    // Klik / geser pada grafik untuk memilih waktu
     grafikPrediksi.style.touchAction = 'none';
     grafikPrediksi.style.cursor = 'crosshair';
 
-    function waktuDariPointer(event) {
+    const pilihDariGrafik = (event) => {
+      if (!Number.isFinite(awalGrafik)) return;
+      jeda();
       const kotak = grafikPrediksi.getBoundingClientRect();
       const x = (event.clientX - kotak.left) * (340 / kotak.width);
       const fraksi = Math.min(1, Math.max(0, (x - 36) / 250));
-      return awalGrafik + fraksi * (akhirGrafik - awalGrafik);
-    }
+      tampilkanWaktu(Math.round((awalGrafik + fraksi * (akhirGrafik - awalGrafik)) / menit) * menit);
+    };
 
-    function pilihDariGrafik(event) {
-      if (!Number.isFinite(awalGrafik)) return;
-      jeda();
-      tampilkanWaktu(Math.round(waktuDariPointer(event) / menit) * menit);
-    }
-
-    grafikPrediksi.addEventListener('pointerdown', event => {
+    grafikPrediksi.addEventListener('pointerdown', (event) => {
       grafikPrediksi.setPointerCapture(event.pointerId);
       pilihDariGrafik(event);
     });
-
-    grafikPrediksi.addEventListener('pointermove', event => {
+    grafikPrediksi.addEventListener('pointermove', (event) => {
       if (grafikPrediksi.hasPointerCapture(event.pointerId)) pilihDariGrafik(event);
     });
 
@@ -2961,11 +2635,7 @@ async function pasangPrediksiSadeng() {
     });
 
     tanggal.value = tanggalWIB(Date.now());
-    tampilkan.disabled = false;
-    tombolSekarang.disabled = false;
-    tombolBergulir.disabled = false;
-    tombolPutar.disabled = false;
-    kecepatan.disabled = false;
+    kunci([tampilkan, tombolSekarang, tombolBergulir, tombolPutar, kecepatan], false);
     gambarRentang();
     pilihModeOtomatis('sekarang');
   } catch (error) {
@@ -2974,7 +2644,7 @@ async function pasangPrediksiSadeng() {
   }
 }
 
-pasangPrediksiSadeng().catch(error => {
+pasangPrediksiSadeng().catch((error) => {
   console.error('Gagal memasang panel prediksi Sadeng:', error);
 });
 
@@ -2982,37 +2652,27 @@ pasangPrediksiSadeng().catch(error => {
 // 13. RINGKASAN PASUT T_TIDE 2014 (PANEL KIRI)
 // ======================================================
 async function pasangRingkasanSadeng() {
-  const isi = document.querySelector('#ringkasan-isi');
-  if (!isi) return;
+  const wadah = $('#ringkasan-isi');
+  if (!wadah) return;
 
   try {
-    const url = `${import.meta.env.BASE_URL}data/ringkasan_pasut_sadeng.json`;
-    const respons = await fetch(url);
-    if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
-
-    const data = await respons.json();
+    const data = await ambilJson(`${BASE}data/ringkasan_pasut_sadeng.json`);
     if (!Number.isFinite(data.rmseRekonstruksiM) || !Array.isArray(data.komponen)) {
       throw new Error('JSON belum berisi RMSE atau daftar komponen.');
     }
 
     setAmbangPasut(data.komponen);
-
-    const angka = (nilai, desimal = 3) =>
-      Number.isFinite(nilai)
-        ? nilai.toLocaleString('id-ID', { minimumFractionDigits: desimal, maximumFractionDigits: desimal })
-        : '—';
-
-    isi.replaceChildren();
+    wadah.replaceChildren();
 
     const daftar = document.createElement('dl');
     daftar.className = 'kv-table';
 
     const baris = [
-      ['Formzahl', `${angka(data.formzahl, 4)} (campuran condong ganda)`],
-      ['Rata-rata PRS 2014', `${angka(data.rataRataPrsM)} m`],
-      ['Maksimum teramati', `${angka(data.maksimumTeramatiM)} m`],
-      ['Minimum teramati', `${angka(data.minimumTeramatiM)} m`],
-      ['RMSE / MAE / Bias', `${angka(data.rmseRekonstruksiM)} / ${angka(data.maeRekonstruksiM)} / ${angka(data.biasRekonstruksiM ?? 0)} m`],
+      ['Formzahl', `${fmt(data.formzahl, 4)} (campuran condong ganda)`],
+      ['Rata-rata PRS 2014', `${fmt(data.rataRataPrsM)} m`],
+      ['Maksimum teramati', `${fmt(data.maksimumTeramatiM)} m`],
+      ['Minimum teramati', `${fmt(data.minimumTeramatiM)} m`],
+      ['RMSE / MAE / Bias', `${fmt(data.rmseRekonstruksiM)} / ${fmt(data.maeRekonstruksiM)} / ${fmt(data.biasRekonstruksiM ?? 0)} m`],
       ['Chart datum Sadeng', data.statusChartDatum ?? 'Belum terverifikasi'],
     ];
 
@@ -3039,19 +2699,19 @@ async function pasangRingkasanSadeng() {
       </div>
     `;
 
-    const badan = detailKonstanta.querySelector('tbody');
+    const badan = $('tbody', detailKonstanta);
     for (const nama of ['M2', 'S2', 'K1', 'O1']) {
-      const komponen = data.komponen.find(item => item.nama === nama);
+      const komponen = data.komponen.find((item) => item.nama === nama);
       if (!komponen) continue;
       const barisTabel = badan.insertRow();
       barisTabel.insertCell().textContent = nama;
-      barisTabel.insertCell().textContent = angka(komponen.amplitudoM);
-      barisTabel.insertCell().textContent = angka(komponen.faseGreenwichDerajat, 2);
+      barisTabel.insertCell().textContent = fmt(komponen.amplitudoM);
+      barisTabel.insertCell().textContent = fmt(komponen.faseGreenwichDerajat, 2);
     }
 
-    isi.append(daftar, detailKonstanta);
+    wadah.append(daftar, detailKonstanta);
   } catch (error) {
-    isi.textContent = `Ringkasan pasut gagal dimuat (${error.message}).`;
+    wadah.textContent = `Ringkasan pasut gagal dimuat (${error.message}).`;
     console.error(error);
   }
 }
@@ -3059,29 +2719,33 @@ async function pasangRingkasanSadeng() {
 pasangRingkasanSadeng();
 
 // ======================================================
-// 14. TOGGLE PANEL MOBILE (DEFAULT TERTUTUP & SALING GANTI)
+// 14. TOGGLE PANEL KIRI & KANAN
+//     Desktop : kedua panel tampil, masing-masing bisa disembunyikan sendiri.
+//     Mobile  : default tertutup, hanya satu panel terbuka (saling ganti).
 // ======================================================
-const isMobile = () => window.matchMedia('(max-width: 1024px)').matches;
+const layarMobile = window.matchMedia('(max-width: 1024px)');
+const tombolPanel = {
+  kiri: $('.hud-btn-mobile[data-panel="kiri"]'),
+  kanan: $('.hud-btn-mobile[data-panel="kanan"]'),
+};
 
-function aturPanelMobile(panelAktif) {
-  const tombolKiri = document.querySelector('.hud-btn-mobile[data-panel="kiri"]');
-  const tombolKanan = document.querySelector('.hud-btn-mobile[data-panel="kanan"]');
-
-  document.body.classList.toggle('hide-kiri', panelAktif !== 'kiri');
-  document.body.classList.toggle('hide-kanan', panelAktif !== 'kanan');
-
-  if (tombolKiri) tombolKiri.setAttribute('aria-pressed', String(panelAktif === 'kiri'));
-  if (tombolKanan) tombolKanan.setAttribute('aria-pressed', String(panelAktif === 'kanan'));
+function tampilkanPanel(nama, tampil) {
+  document.body.classList.toggle(`hide-${nama}`, !tampil);
+  tombolPanel[nama].setAttribute('aria-pressed', String(tampil));
 }
 
-if (isMobile()) {
-  aturPanelMobile(null);
+function aturPanelAwal() {
+  tampilkanPanel('kiri', !layarMobile.matches);
+  tampilkanPanel('kanan', !layarMobile.matches);
 }
 
-document.querySelectorAll('.hud-btn-mobile').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const target = btn.dataset.panel;
-    const sedangTerbuka = btn.getAttribute('aria-pressed') === 'true';
-    aturPanelMobile(sedangTerbuka ? null : target);
+aturPanelAwal();
+layarMobile.addEventListener('change', aturPanelAwal);
+
+Object.entries(tombolPanel).forEach(([nama, tombol]) => {
+  tombol.addEventListener('click', () => {
+    const tampil = tombol.getAttribute('aria-pressed') !== 'true';
+    if (tampil && layarMobile.matches) tampilkanPanel(nama === 'kiri' ? 'kanan' : 'kiri', false);
+    tampilkanPanel(nama, tampil);
   });
 });

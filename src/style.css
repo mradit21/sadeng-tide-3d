@@ -87,13 +87,28 @@ select {
 }
 
 .hud-btn-mobile {
-  display: none !important;
-  padding: 5px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
   border-radius: 999px;
-  border: 1px solid var(--border-subtle);
-  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(11, 18, 34, 0.94);
   color: #fff;
+  font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.hud-btn-mobile[aria-pressed="true"] {
+  background: #2563eb;
+  border-color: #60a5fa;
+}
+
+/* Sembunyikan panel (desktop & mobile) */
+body.hide-kiri #infoPanel,
+body.hide-kanan .sadeng-panel-kanan {
+  display: none;
 }
 
 .sadeng-hud-bawah {
@@ -869,22 +884,6 @@ button:disabled {
     justify-content: space-between;
   }
 
-  .hud-btn-mobile {
-    display: inline-flex !important;
-    align-items: center;
-    gap: 5px;
-    padding: 7px 12px;
-    font-weight: 600;
-    background: rgba(11, 18, 34, 0.94);
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
-  }
-
-  .hud-btn-mobile[aria-pressed="true"] {
-    background: #2563eb;
-    border-color: #60a5fa;
-  }
-
   .sadeng-hud-pill {
     padding: 5px 10px;
     font-size: 11px;
@@ -911,11 +910,6 @@ button:disabled {
     padding-right: 0;
     border-radius: 16px;
     box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.7);
-  }
-
-  body.hide-kiri #infoPanel,
-  body.hide-kanan .sadeng-panel-kanan {
-    display: none;
   }
 }
 
