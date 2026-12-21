@@ -34,6 +34,7 @@ import {
   DistanceDisplayCondition,
   Cartesian2,
   BoundingSphere,
+  Cartesian4,
   HeadingPitchRange,
   PostProcessStage,
   CustomDataSource,
@@ -1009,6 +1010,66 @@ const perbaruiLabelNilaiDatum = () => {
   for (const d of TIDAL_DATUM_LEVELS) isi(`#datum-val-${d.key}`, formatDatumVal(datumValuesRelM[d.key]));
 };
 
+// Potong kontur mengikuti bagian yang ada orthophoto-nya (dibaca dari transparansi tile)
+async function potongKonturSesuaiFoto(provider) {
+  const [barat, selatan, timur, utara] = [110.760, -8.215, 110.835, -8.170];
+  const N = 1024;
+  const kanvas = () => Object.assign(document.createElement('canvas'), { width: N, height: N });
+  const px = (lon) => ((lon - barat) / (timur - barat)) * N;
+  const py = (lat) => ((utara - lat) / (utara - selatan)) * N;
+  const derajatDari = 180 / Math.PI;
+  const skema = provider.tilingScheme;
+  const level = Math.min(15, provider.maximumLevel ?? 15);
+  const awal = skema.positionToTileXY(Cartographic.fromDegrees(barat, utara), level);
+  const akhir = skema.positionToTileXY(Cartographic.fromDegrees(timur, selatan), level);
+  const foto = kanvas();
+  const ctx = foto.getContext('2d');
+  let terbaca = 0;
+
+  const muat = async (x, y) => {
+    const batasWaktu = new Promise((selesai) => { setTimeout(selesai, 8000); });
+    const img = await Promise.race([provider.requestImage(x, y, level), batasWaktu]);
+    if (!img) return;
+    const t = skema.tileXYToRectangle(x, y, level);
+    const x0 = px(t.west * derajatDari);
+    const y0 = py(t.north * derajatDari);
+    const lebar = px(t.east * derajatDari) - x0;
+    const tinggi = py(t.south * derajatDari) - y0;
+    ctx.save();
+    ctx.translate(x0, y0);
+    // Cesium memuat ImageBitmap dalam keadaan terbalik vertikal
+    if (window.ImageBitmap && img instanceof ImageBitmap) {
+      ctx.translate(0, tinggi);
+      ctx.scale(1, -1);
+    }
+    ctx.drawImage(img, 0, 0, lebar, tinggi);
+    ctx.restore();
+    terbaca += 1;
+  };
+
+  const tugas = [];
+  for (let x = awal.x; x <= akhir.x; x += 1) {
+    for (let y = awal.y; y <= akhir.y; y += 1) tugas.push(muat(x, y).catch(() => {}));
+  }
+  await Promise.all(tugas);
+  if (!terbaca || viewer.isDestroyed()) {
+    console.warn('Batas orthophoto tidak terbaca; kontur tidak dipotong.');
+    return;
+  }
+
+  // lebihkan ±120 m agar pantai dan pulau di tepi foto tidak terpotong
+  const masker = kanvas();
+  const mctx = masker.getContext('2d');
+  for (const faktor of [0, 0.25, 0.5, 0.75, 1]) {
+    for (let k = 0; k < 16; k += 1) {
+      const sudut = (k / 16) * 2 * Math.PI;
+      mctx.drawImage(foto, 15 * faktor * Math.cos(sudut), 25 * faktor * Math.sin(sudut));
+    }
+  }
+  DATUM_MATERIAL.uniforms.u_mask = masker;
+  viewer.scene.requestRender();
+}
+
 // ======================================================
 // KONTUR KOMPONEN PASUT PER-PIKSEL (100% PAS DENGAN AIR)
 // ======================================================
@@ -1016,6 +1077,10 @@ const DATUM_MATERIAL = new Material({
   fabric: {
     type: 'SadengDatumContours',
     uniforms: {
+      u_mask: Material.DefaultImageId,
+      // batas area kontur (radian): barat, selatan, timur, utara
+      u_batas: new Cartesian4(...[110.760, -8.215, 110.835, -8.170].map((v) => (v * Math.PI) / 180)),
+      u_ramai: 0,
       u_h0: 0, u_on0: 0, u_c0: Color.fromCssColorString('#f43f5e'),
       u_h1: 0, u_on1: 0, u_c1: Color.fromCssColorString('#fb923c'),
       u_h2: 0, u_on2: 0, u_c2: Color.fromCssColorString('#facc15'),
@@ -1030,35 +1095,52 @@ const DATUM_MATERIAL = new Material({
       czm_material czm_getMaterial(czm_materialInput materialInput) {
         czm_material material = czm_getDefaultMaterial(materialInput);
         float h = materialInput.height;
-        float fw = max(fwidth(h), 0.004);
-        float w = fw * 1.6;
-        float wMsl = fw * 2.2;
+        // lebar dibatasi agar garis tidak menggumpal saat kamera jauh / lereng curam
+        float fw = clamp(fwidth(h), 0.004, 6.0);
+        float w = fw * 1.3;
+        float wMsl = fw * 1.8;
 
         vec3 col = vec3(0.0);
         float a = 0.0;
         float d;
+        float jauh = u_ramai * smoothstep(1200.0, 2200.0, length(materialInput.positionToEyeEC));
+        float samar = 1.0 - jauh;
 
         d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h0));
         if (u_on0 > 0.5 && d > a) { a = d; col = u_c0.rgb; }
         d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h1));
+        d *= samar;
         if (u_on1 > 0.5 && d > a) { a = d; col = u_c1.rgb; }
         d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h2));
+        d *= samar;
         if (u_on2 > 0.5 && d > a) { a = d; col = u_c2.rgb; }
         d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h3));
+        d *= samar;
         if (u_on3 > 0.5 && d > a) { a = d; col = u_c3.rgb; }
         d = 1.0 - smoothstep(wMsl * 0.4, wMsl, abs(h - u_h4));
         if (u_on4 > 0.5 && d > a) { a = d; col = u_c4.rgb; }
         d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h5));
+        d *= samar;
         if (u_on5 > 0.5 && d > a) { a = d; col = u_c5.rgb; }
         d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h6));
+        d *= samar;
         if (u_on6 > 0.5 && d > a) { a = d; col = u_c6.rgb; }
         d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h7));
+        d *= samar;
         if (u_on7 > 0.5 && d > a) { a = d; col = u_c7.rgb; }
         d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h8));
         if (u_on8 > 0.5 && d > a) { a = d; col = u_c8.rgb; }
 
+        vec3 p = (czm_inverseView * vec4(-materialInput.positionToEyeEC, 1.0)).xyz;
+        vec2 ll = vec2(atan(p.y, p.x), atan(p.z, 0.99330562 * length(p.xy)));
+        vec2 uv = (ll - u_batas.xy) / (u_batas.zw - u_batas.xy);
+        float m = 0.0;
+        if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)))) {
+          m = step(0.5, texture(u_mask, uv).a);
+        }
+
         material.diffuse = col;
-        material.alpha = a;
+        material.alpha = a * m;
         return material;
       }
     `,
@@ -1076,7 +1158,10 @@ function renderKonturKomponenPasut() {
     return;
   }
 
+  viewer.scene.globe.showSkirts = false; // cegah garis palsu di tepi tile
+
   const u = DATUM_MATERIAL.uniforms;
+  u.u_ramai = aktifSet.size > 3 ? 1 : 0;
   TIDAL_DATUM_LEVELS.forEach((d, i) => {
     u[`u_h${i}`] = tinggiAirElipsoidM(datumValuesRelM[d.key]);
     u[`u_on${i}`] = aktifSet.has(d.key) ? 1.0 : 0.0;
@@ -1085,7 +1170,7 @@ function renderKonturKomponenPasut() {
 
   viewer.scene.globe.material = DATUM_MATERIAL;
   datumContourStatus.textContent =
-    `${aktifSet.size} komponen datum T_TIDE aktif (presisi per-piksel terrain).`;
+    `${aktifSet.size} komponen aktif di sepanjang pantai.${aktifSet.size > 3 ? ' Saat dijauhkan hanya HAT, MSL, dan chart datum yang tampil.' : ''}`;
   viewer.scene.requestRender();
 }
 
@@ -1300,6 +1385,7 @@ async function loadOrthophoto() {
     const orthoLayer = viewer.imageryLayers.addImageryProvider(provider);
     orthoLayer.alpha = Number(opacity.value);
     orthoLayer.show = true;
+    potongKonturSesuaiFoto(provider);
 
     toggle.checked = true;
     kunci([toggle, opacity], false);
