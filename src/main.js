@@ -178,6 +178,7 @@ rootApp.innerHTML = `
   <div id="cesiumContainer"></div>
 
   <div class="sadeng-hud-atas">
+    <a href="${BASE}index.html" class="dash-nav-btn dash-nav-btn--accent" aria-label="Kembali ke landing page">← Beranda</a>
     <button type="button" class="hud-btn-mobile" data-panel="kiri" aria-pressed="true">☰ Panel Kiri</button>
     <div class="sadeng-hud-pill" id="sadeng-fps-pill">
       <strong id="sadeng-fps">-- FPS</strong>
