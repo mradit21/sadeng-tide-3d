@@ -358,41 +358,6 @@ rootApp.innerHTML = `
       <p class="hint-text" id="hujanStatus" role="status"></p>
     </section>
 
-    <section class="card card-accent-pink">
-      <div class="sub-label">GRAFIK PASUT HISTORIS 2014 (UTC)</div>
-      <form id="filter-pasut" class="hist-form">
-        <div class="hist-dates">
-          <label>Mulai
-            <input id="pasut-mulai" class="dark-input" type="date" value="2014-01-01" min="2014-01-01" max="2014-12-31" required>
-          </label>
-          <label>Sampai
-            <input id="pasut-sampai" class="dark-input" type="date" value="2014-01-07" min="2014-01-01" max="2014-12-31" required>
-          </label>
-          <button type="submit" class="btn-teal" disabled>Tampilkan</button>
-        </div>
-      </form>
-      <div class="plot-box">
-        <svg id="grafik-pasut" viewBox="0 0 340 140" width="100%" role="img" aria-label="Grafik elevasi pasut Sadeng 2014"></svg>
-      </div>
-      <div class="chart-legend-inline">
-        <span><i class="line-swatch" style="background:#38bdf8"></i>Observasi PRS</span>
-        <span><i class="line-swatch" style="background:#fbbf24"></i>T_TIDE 2014</span>
-        <label class="chk-inline"><input type="checkbox" id="centangRataPrs" checked> Rata-rata PRS</label>
-      </div>
-      <p class="hint-text" id="status-pasut">Memuat data pasut 2014…</p>
-    </section>
-
-    <section class="card card-accent-cyan" id="admiralty-card">
-      <div class="sub-label">ANALISIS ADMIRALTY (29 PIANTAN)</div>
-      <p class="field-caption">Pilih tanggal awal 29 hari (696 jam observasi PRS 2014):</p>
-      <div class="inline-control" style="margin-bottom:8px;">
-        <input type="date" id="admiraltyStart" class="dark-input" value="2014-01-01" min="2014-01-01" max="2014-12-02">
-        <button type="button" id="admiraltyRunBtn" class="btn-grad" disabled>Hitung</button>
-      </div>
-      <p class="hint-text" id="admiraltyStatus" style="margin-bottom:8px;">Menunggu data PRS 2014…</p>
-      <div id="admiraltyResult"></div>
-    </section>
-
     <section class="card card-accent-purple" id="ringkasan-pasut-card">
       <div class="sub-label">DATUM & EVALUASI · T_TIDE 2014</div>
       <div id="ringkasan-isi">Memuat ringkasan pasut…</div>
@@ -400,6 +365,7 @@ rootApp.innerHTML = `
 
     <section class="card card-accent-green">
       <div class="sub-label">TOOLS</div>
+
       <details class="nested-box" open>
         <summary>Teams</summary>
         <div class="nested-body">
@@ -419,12 +385,82 @@ rootApp.innerHTML = `
       <details class="nested-box">
         <summary>Information</summary>
         <div class="nested-body info-text">
-          <p><strong>Data pasut:</strong> Sensor tekanan PRS stasiun Sadeng (IOC <code>sade</code>) tahun 2014 interval 1 jam (UTC).</p>
-          <p><strong>Admiralty & T_TIDE:</strong> Konstanta harmonik M2, S2, N2, K1, O1, P1, M4, MS4 dihitung otomatis menggunakan analisis 29 piantan Admiralty serta dibandingkan dengan T_TIDE 2014.</p>
-          <p><strong>Kontur Komponen Pasut:</strong> Garis elevasi datum vertikal (HAT hingga Chart Datum) diekstraksi secara real-time di atas DEMNAS Sadeng menggunakan algoritma <em>Marching Squares</em>.</p>
-          <p><strong>Bangunan & Jalan:</strong> © Overture Maps Foundation & pengukuran lapangan (biru muda = tinggi terukur).</p>
+          <div class="info-group-title">▾ Data pasut</div>
+          <dl class="kv-table info-kv">
+            <dt>Sumber</dt><dd>PRS Sadeng (IOC <code>sade</code>) · 2014</dd>
+            <dt>Periode</dt><dd>2014-01-01 → 2014-12-31</dd>
+            <dt>Interval</dt><dd>1 jam (8.760 data UTC)</dd>
+            <dt>QC</dt><dd>321 isian (3,7%)</dd>
+            <dt>Metadata stasiun</dt><dd><a class="ext-link" href="https://www.ioc-sealevelmonitoring.org/station.php?code=sade" target="_blank" rel="noopener">IOC · sade</a></dd>
+          </dl>
+
+          <div class="info-group-title" style="margin-top:10px;">▾ Model</div>
+          <dl class="kv-table info-kv">
+            <dt>Sumber DEM</dt><dd>DEMNAS & DEMNAS Breakline</dd>
+            <dt>Referensi</dt><dd>WGS84 / UTM 49S</dd>
+            <dt>Batimetri</dt><dd>tidak ada</dd>
+          </dl>
+          <p style="margin-top:6px;">
+            DEMNAS tidak memuat batimetri. Bidang air simulasi digambar pada satu elevasi datar, sehingga dasar cekungan laut bukan kedalaman nyata.
+          </p>
+
+          <div class="info-group-title" style="margin-top:10px;">▾ Apa yang bisa dan tidak bisa ditunjukkan model ini</div>
+          <dl class="kv-table info-kv">
+            <dt>Ikatan vertikal</dt><dd>diasumsikan</dd>
+            <dt>Stasiun pengamatan</dt><dd>Sadeng (IOC <code>sade</code>)</dd>
+            <dt>Batimetri</dt><dd>tidak ada</dd>
+          </dl>
+          <p style="margin-top:6px;">
+            Rekaman pasut berupa elevasi di atas nol alat, sedangkan DEMNAS bereferensi ortometrik. Offset bawaan <strong>25,18 m</strong> (undulasi geoid EGM2008) hanya bersifat sementara sampai nol alat pasut disipat datar ke benchmark.
+          </p>
+
+          <div class="info-group-title" style="margin-top:10px;">▾ Keterbatasan pengolahan data</div>
+          <ul class="info-bullets">
+            <li>DEMNAS dan DEMNAS Breakline dimuat melalui Cesium Ion; ketelitian vertikal mengikuti resolusi asli DEMNAS.</li>
+            <li>Bangunan/jalan Overture & OSM bergantung pada kelengkapan peta sukarelawan; tinggi bangunan tanpa data ukur diasumsikan 3 m.</li>
+            <li>Analisis harmonik (T_TIDE & Admiralty) memakai data tahun 2014; prediksi 2026–2030 merupakan ekstrapolasi harmonik, bukan HAT/LAT 18,6 tahun, dan tidak memuat storm surge maupun tren kenaikan muka laut.</li>
+            <li>Acuan 25,18 m (undulasi geoid EGM2008) adalah nilai sementara; bidang air belum terikat ke benchmark.</li>
+            <li>Cuaca dan gelombang berasal dari model Open-Meteo (bukan sensor lapangan). Sistem ini bukan alat peringatan dini resmi.</li>
+          </ul>
         </div>
       </details>
+
+      <details class="nested-box">
+        <summary>Sumber data open source</summary>
+        <div class="nested-body">
+          <ul class="source-links">
+            <li><a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap — basemap, bangunan & jalan</a></li>
+            <li><a href="https://overpass-turbo.eu/" target="_blank" rel="noopener">Overpass API — pengambilan data OSM</a></li>
+            <li><a href="https://www.esri.com/en-us/arcgis/products/imagery-remote-sensing/overview" target="_blank" rel="noopener">Esri World Imagery — citra satelit</a></li>
+            <li><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo — cuaca & gelombang</a></li>
+            <li><a href="https://tanahair.indonesia.go.id/" target="_blank" rel="noopener">DEMNAS — BIG</a></li>
+            <li><a href="https://earth-info.nga.mil/" target="_blank" rel="noopener">EGM2008 — NGA</a></li>
+            <li><a href="https://www.ioc-sealevelmonitoring.org/" target="_blank" rel="noopener">IOC Sea Level Station Monitoring</a></li>
+            <li><a href="https://www.psmsl.org/" target="_blank" rel="noopener">PSMSL</a></li>
+            <li><a href="https://cesium.com/platform/cesiumjs/" target="_blank" rel="noopener">CesiumJS</a></li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <section class="card card-accent-purple" id="kontak-darurat-card">
+      <div class="sub-label">KONTAK DARURAT BENCANA</div>
+      <dl class="kv-table">
+        <dt>Darurat nasional</dt><dd class="emg-num">112</dd>
+        <dt>BASARNAS (SAR)</dt><dd class="emg-num">115</dd>
+        <dt>BNPB (call center)</dt><dd class="emg-num">117</dd>
+        <dt>Polisi</dt><dd class="emg-num">110</dd>
+        <dt>Ambulans / medis</dt><dd class="emg-num">118 / 119</dd>
+      </dl>
+      <ul class="source-links" style="margin-top:8px;">
+        <li><a href="https://bpbd.jogjaprov.go.id/" target="_blank" rel="noopener">BPBD DIY</a></li>
+        <li><a href="https://www.bmkg.go.id/" target="_blank" rel="noopener">BMKG — info cuaca & tsunami</a></li>
+        <li><a href="https://www.bnpb.go.id/" target="_blank" rel="noopener">BNPB</a></li>
+        <li><a href="https://www.basarnas.go.id/" target="_blank" rel="noopener">BASARNAS</a></li>
+      </ul>
+      <p class="hint-text" style="margin-top:6px;">
+        Dihimpun dari sumber publik; verifikasi nomor sebelum dipakai.
+      </p>
     </section>
   </aside>
 
@@ -432,6 +468,11 @@ rootApp.innerHTML = `
   <aside class="sadeng-panel-kanan" aria-label="Panel Prediksi dan Meteorologi Sadeng">
     <section class="card card-accent-pink" id="panel-prediksi-card">
       <div class="sub-label">TIMELINE & PREDIKSI PASUT SADENG</div>
+
+      <div class="sumber-tabs" role="tablist" aria-label="Pilih sumber data timeline">
+        <button type="button" class="sumber-tab aktif" data-sumber="prediksi" role="tab" aria-selected="true">Prediksi Sekarang</button>
+        <button type="button" class="sumber-tab" data-sumber="2014" role="tab" aria-selected="false">Input 2014</button>
+      </div>
 
       <div class="timeline-readout" id="prediksi-waktu-besar">--</div>
       <input class="slider cyan-slider" id="prediksi-slider" type="range" min="0" step="1" value="0" disabled aria-label="Pilih waktu WIB">
@@ -446,6 +487,8 @@ rootApp.innerHTML = `
           <option value="3600000" selected>1 jam/dtk</option>
           <option value="10800000">3 jam/dtk</option>
           <option value="21600000">6 jam/dtk</option>
+          <option value="43200000">12 jam/dtk</option>
+          <option value="86400000">1 hari/dtk</option>
         </select>
         <button class="sekarang btn-subtle" type="button" disabled>Sekarang</button>
         <button class="bergulir btn-subtle" type="button" disabled>7 hari</button>
@@ -467,19 +510,22 @@ rootApp.innerHTML = `
       </form>
 
       <div class="plot-box" style="margin-top:10px;">
-        <svg id="grafik-prediksi-svg" viewBox="0 0 340 165" width="100%" role="img" aria-label="Grafik prediksi elevasi relatif Sadeng">
+        <svg id="grafik-prediksi-svg" viewBox="0 0 340 205" width="100%" role="img" aria-label="Grafik prediksi elevasi relatif Sadeng">
+          <rect x="34" y="26" width="234" height="150" fill="rgba(15,23,42,0.55)" stroke="#334155" stroke-width="1"/>
           <g class="grid-lines"></g>
-          <path d="M36 16 V136 H286" fill="none" stroke="#475569"/>
-          <line class="garis-nol-prediksi" x1="36" x2="286" stroke="#34d399" stroke-dasharray="4 3" visibility="hidden"/>
-          <text class="label-nol-kanan" x="290" y="76" fill="#34d399" font-size="9" font-weight="700">MSL 0.00</text>
-          <text class="atas" x="32" y="20" text-anchor="end" fill="#94a3b8" font-size="9"></text>
-          <text class="tengah-y" x="32" y="78" text-anchor="end" fill="#94a3b8" font-size="9"></text>
-          <text class="bawah" x="32" y="136" text-anchor="end" fill="#94a3b8" font-size="9"></text>
-          <text class="awal" x="36" y="152" fill="#fbbf24" font-size="9" font-weight="600"></text>
-          <text class="akhir" x="286" y="152" text-anchor="end" fill="#fbbf24" font-size="9" font-weight="600"></text>
+          <g class="datum-lines"></g>
+          <line class="garis-nol-prediksi" x1="34" x2="268" stroke="#34d399" stroke-width="1.5" stroke-dasharray="4 3" visibility="hidden"/>
+          <text class="label-nol-kanan" x="273" y="101" fill="#34d399" font-size="8.5" font-weight="700">MSL 0.00</text>
+          <g class="axis-y-labels"></g>
+          <g class="axis-x-labels"></g>
+          <path class="kurva-obs" fill="none" stroke="#38bdf8" stroke-width="2"/>
+          <g class="titik-obs"></g>
           <path class="kurva" fill="none" stroke="#3ddc97" stroke-width="2"/>
-          <line class="penanda" y1="16" y2="136" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3 2" visibility="hidden"/>
-          <circle class="titik" r="4.5" fill="#ff4d6d" stroke="#ffffff" stroke-width="1.5" visibility="hidden"/>
+          <line class="penanda" y1="26" y2="176" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="4 3" visibility="hidden"/>
+          <polygon class="penanda-segitiga" points="0,26 -4.5,19 4.5,19" fill="#ffffff" visibility="hidden"/>
+          <rect class="penanda-badge" x="0" y="3" width="38" height="16" rx="3" fill="#ffffff" visibility="hidden"/>
+          <text class="penanda-jam" x="0" y="14" text-anchor="middle" fill="#0f172a" font-size="9.5" font-weight="700" visibility="hidden">00:00</text>
+          <circle class="titik" r="5" fill="#ff4d6d" stroke="#ffffff" stroke-width="2" visibility="hidden"/>
         </svg>
       </div>
 
@@ -494,10 +540,18 @@ rootApp.innerHTML = `
 
     <section class="card card-accent-cyan">
       <div class="sub-label">WATER LEVEL & STATUS</div>
-      <dl class="kv-table">
+      <dl class="kv-table" id="wl-prediksi-table">
         <dt>Waktu aktif (WIB)</dt><dd id="wl-time">—</dd>
         <dt>Prediksi relatif MSL</dt><dd id="wl-rel">—</dd>
         <dt>Elevasi elipsoid WGS84</dt><dd id="wl-ellipsoid">—</dd>
+      </dl>
+
+      <dl class="kv-table" id="wl-2014-table" hidden>
+        <dt>Time</dt><dd id="wl2014-time">—</dd>
+        <dt>Elevasi observasi</dt><dd id="wl2014-obs">—</dd>
+        <dt>Prediksi Admiralty</dt><dd id="wl2014-pred">—</dd>
+        <dt>Residu</dt><dd id="wl2014-residu">—</dd>
+        <dt>Di atas chart datum</dt><dd id="wl2014-cd">—</dd>
       </dl>
 
       <div class="sadeng-pil" role="status" aria-live="polite" style="margin-top:10px;">
@@ -507,6 +561,13 @@ rootApp.innerHTML = `
       </div>
       <p id="sadeng-status-teks" class="sadeng-status-prs" data-lv="0">Menunggu waktu simulasi…</p>
       <p class="hint-text" id="sadeng-status-ambang">Menunggu konstanta T_TIDE…</p>
+    </section>
+
+    <section class="card card-accent-purple" id="datum-admiralty-card" hidden>
+      <div class="sub-label">DATUM PASUT · ADMIRALTY 2014</div>
+      <dl class="kv-table" id="datum-admiralty-isi">
+        <dt>Status</dt><dd>Menunggu analisis…</dd>
+      </dl>
     </section>
 
     <section class="card card-accent-orange">
@@ -915,13 +976,13 @@ function renderKonturKomponenPasut() {
     const ellM = tinggiAirElipsoidM(datumValuesRelM[key]);
     const segmen = ekstrakSegmenKontur(demGridCache, ellM);
     totalSegmen += segmen.length;
-    const material = Material.fromType('Color', { color: Color.fromCssColorString(def.color) });
+    const color = Color.fromCssColorString(def.color);
 
     for (const [[lonA, latA], [lonB, latB]] of segmen) {
       datumPolylines.add({
         positions: Cartesian3.fromDegreesArrayHeights([lonA, latA, ellM + 0.15, lonB, latB, ellM + 0.15]),
         width: 2.5,
-        material,
+        material: Material.fromType('Color', { color }),
       });
     }
   }
@@ -1248,13 +1309,20 @@ async function loadBuildings(terrain) {
 }
 
 // ======================================================
-// 8c. KONTUR TOPOGRAFI
+// 8c. KONTUR TOPOGRAFI HYBRID
+//     - DEMNAS (biasa)     : dari sadeng_kontur.geojson (tajam + label)
+//     - DEMNAS Breakline   : generate real-time via GroundPolylinePrimitive
 // ======================================================
-async function loadContours() {
-  const toggleIndeks = $('#contourToggle');
-  const toggleMinor = $('#contourMinorToggle');
-  if (!toggleIndeks || !toggleMinor) return;
+const toggleIndeksKontur = $('#contourToggle');
+const toggleMinorKontur = $('#contourMinorToggle');
 
+let jsonIndeks = null;
+let jsonMinor = null;
+let jsonLabels = [];
+let dynIndeks = null;
+let dynMinor = null;
+
+async function loadContoursJson() {
   if (!GroundPolylinePrimitive.isSupported(viewer.scene)) {
     isi('#contourStatus', 'Kontur tidak didukung GPU ini.');
     return;
@@ -1262,7 +1330,6 @@ async function loadContours() {
 
   try {
     const geojson = await ambilJson(CONTOURS_URL);
-
     const buatInstans = (koordinat, lebar) => new GeometryInstance({
       geometry: new GroundPolylineGeometry({ positions: Cartesian3.fromDegreesArray(koordinat.flat()), width: lebar }),
     });
@@ -1295,15 +1362,15 @@ async function loadContours() {
       show: false,
     }));
 
-    const garisIndeks = buatGaris(instansIndeks, Color.fromCssColorString('#f8fafc').withAlpha(0.9));
-    const garisMinor = buatGaris(instansMinor, Color.fromCssColorString('#e2e8f0').withAlpha(0.4));
+    jsonIndeks = buatGaris(instansIndeks, Color.fromCssColorString('#f8fafc').withAlpha(0.9));
+    jsonMinor = buatGaris(instansMinor, Color.fromCssColorString('#e2e8f0').withAlpha(0.4));
 
-    const labelKontur = [];
+    jsonLabels = [];
     for (const [elev, daftar] of kandidatLabel) {
       daftar.sort((a, b) => b.length - a.length);
       for (const koordinat of daftar.slice(0, 2)) {
         const [bujur, lintang] = koordinat[Math.floor(koordinat.length / 2)];
-        labelKontur.push(viewer.entities.add({
+        jsonLabels.push(viewer.entities.add({
           show: false,
           position: Cartesian3.fromDegrees(bujur, lintang),
           label: {
@@ -1322,23 +1389,111 @@ async function loadContours() {
       }
     }
 
-    toggleIndeks.checked = false;
-    toggleMinor.checked = false;
-    kunci([toggleIndeks, toggleMinor], false);
-
-    toggleIndeks.addEventListener('change', () => {
-      garisIndeks.show = toggleIndeks.checked;
-      labelKontur.forEach((entitas) => { entitas.show = toggleIndeks.checked; });
-    });
-    toggleMinor.addEventListener('change', () => { garisMinor.show = toggleMinor.checked; });
-
-    isi('#contourStatus', `${instansIndeks.length} indeks (25 m) · ${instansMinor.length} minor (5 m).`);
+    if (toggleIndeksKontur && toggleMinorKontur) kunci([toggleIndeksKontur, toggleMinorKontur], false);
+    terapkanVisibilitasKontur();
   } catch (error) {
     if (viewer.isDestroyed()) return;
-    isi('#contourStatus', 'Kontur gagal dimuat.');
-    console.error('Gagal memuat kontur:', error);
+    isi('#contourStatus', 'Kontur GeoJSON gagal dimuat.');
+    console.error('Gagal memuat kontur GeoJSON:', error);
   }
 }
+
+function hapusKonturDinamis() {
+  if (dynIndeks) {
+    viewer.scene.primitives.remove(dynIndeks);
+    dynIndeks = null;
+  }
+  if (dynMinor) {
+    viewer.scene.primitives.remove(dynMinor);
+    dynMinor = null;
+  }
+}
+
+function bangunKonturDinamis() {
+  hapusKonturDinamis();
+  if (!demGridCache || !GroundPolylinePrimitive.isSupported(viewer.scene)) return;
+
+  let zMin = Infinity;
+  let zMax = -Infinity;
+  for (const h of demGridCache.heights) {
+    if (h < -500) continue;
+    if (h < zMin) zMin = h;
+    if (h > zMax) zMax = h;
+  }
+  if (!Number.isFinite(zMin) || !Number.isFinite(zMax)) return;
+
+  const elevMin = Math.max(5, Math.ceil((zMin - tideZeroEllipsoidM) / 5) * 5);
+  const elevMax = Math.floor((zMax - tideZeroEllipsoidM) / 5) * 5;
+
+  const instIndeks = [];
+  const instMinor = [];
+
+  for (let elev = elevMin; elev <= elevMax; elev += 5) {
+    const isIndeks = elev % 25 === 0;
+    const ellM = elev + tideZeroEllipsoidM;
+    const segmen = ekstrakSegmenKontur(demGridCache, ellM);
+    for (const [[lonA, latA], [lonB, latB]] of segmen) {
+      const gi = new GeometryInstance({
+        geometry: new GroundPolylineGeometry({
+          positions: Cartesian3.fromDegreesArray([lonA, latA, lonB, latB]),
+          width: isIndeks ? 2.0 : 1.0,
+        }),
+      });
+      if (isIndeks) instIndeks.push(gi);
+      else instMinor.push(gi);
+    }
+  }
+
+  const showI = toggleIndeksKontur?.checked ?? false;
+  const showM = toggleMinorKontur?.checked ?? false;
+
+  if (instIndeks.length > 0) {
+    dynIndeks = viewer.scene.primitives.add(new GroundPolylinePrimitive({
+      geometryInstances: instIndeks,
+      appearance: new PolylineMaterialAppearance({
+        material: Material.fromType('Color', { color: Color.fromCssColorString('#f8fafc').withAlpha(0.9) }),
+      }),
+      classificationType: ClassificationType.TERRAIN,
+      show: activeTerrainKey === 'breakline' && showI,
+    }));
+  }
+
+  if (instMinor.length > 0) {
+    dynMinor = viewer.scene.primitives.add(new GroundPolylinePrimitive({
+      geometryInstances: instMinor,
+      appearance: new PolylineMaterialAppearance({
+        material: Material.fromType('Color', { color: Color.fromCssColorString('#e2e8f0').withAlpha(0.4) }),
+      }),
+      classificationType: ClassificationType.TERRAIN,
+      show: activeTerrainKey === 'breakline' && showM,
+    }));
+  }
+}
+
+function terapkanVisibilitasKontur() {
+  const showI = toggleIndeksKontur?.checked ?? false;
+  const showM = toggleMinorKontur?.checked ?? false;
+  const pakaiJson = activeTerrainKey === 'biasa';
+
+  if (jsonIndeks) jsonIndeks.show = pakaiJson && showI;
+  if (jsonMinor) jsonMinor.show = pakaiJson && showM;
+  jsonLabels.forEach((ent) => { ent.show = pakaiJson && showI; });
+
+  if (dynIndeks) dynIndeks.show = !pakaiJson && showI;
+  if (dynMinor) dynMinor.show = !pakaiJson && showM;
+
+  isi('#contourStatus', pakaiJson
+    ? 'DEMNAS (GeoJSON tajam + label elevasi).'
+    : 'DEMNAS Breakline (kontur dinamis mengikuti terrain).');
+  viewer.scene.requestRender();
+}
+
+toggleIndeksKontur?.addEventListener('change', terapkanVisibilitasKontur);
+toggleMinorKontur?.addEventListener('change', terapkanVisibilitasKontur);
+
+pendengarAcuanTinggi.push(() => {
+  if (activeTerrainKey === 'breakline') bangunKonturDinamis();
+});
 
 // ======================================================
 // 8d. JALAN
@@ -1693,7 +1848,11 @@ async function sinkronkanTerrainDanTurunan(key) {
   if (!terrain) return;
   await Promise.all([
     loadBuildings(terrain),
-    bangunGridDEMNAS(terrain).then(renderKonturKomponenPasut),
+    bangunGridDEMNAS(terrain).then(() => {
+      renderKonturKomponenPasut();
+      if (key === 'breakline') bangunKonturDinamis();
+      terapkanVisibilitasKontur();
+    }),
   ]);
 }
 
@@ -1703,7 +1862,7 @@ terrainRadios.forEach((radio) => {
 
 sinkronkanTerrainDanTurunan(DEFAULT_TERRAIN_KEY);
 loadOrthophoto();
-loadContours();
+loadContoursJson();
 loadRoads();
 loadSurveyObjects();
 
@@ -1882,129 +2041,47 @@ function hitungAdmiralty29Piantan(dataAll, startDateStr) {
   };
 }
 
-function tampilkanHasilAdmiralty(hasil) {
-  const box = $('#admiraltyResult');
-  if (!box) return;
+let hasilAdmiraltyAktif = null;
 
-  isi('#admiraltyStatus', `Selesai (${hasil.validHours}/696 jam valid) · MSL lokal (S0) = ${fmt(hasil.s0)} m`);
+function tampilkanHasilAdmiralty(hasil) {
+  hasilAdmiraltyAktif = hasil;
+
+  const datumBox = $('#datum-admiralty-isi');
+  if (datumBox) {
+    const s0 = hasil.s0;
+    const z0 = Math.abs(hasil.datum.CD);
+    const barisDatum = [
+      ['HHWL', `${fmt(s0 + hasil.datum.HHWL)} m`],
+      ['MHWL', `${fmt(s0 + hasil.datum.MHWL)} m`],
+      ['MHWS', `${fmt(s0 + hasil.datum.MHWS)} m`],
+      ['MSL', `${fmt(s0)} m`],
+      ['MLWS', `${fmt(s0 + hasil.datum.MLWS)} m`],
+      ['MLWL', `${fmt(s0 + hasil.datum.MLWL)} m`],
+      ['LLWL', `${fmt(s0 + hasil.datum.LLWL)} m`],
+      ['Z0 (jumlah amplitudo)', `${fmt(z0)} m`],
+      ['Chart datum (MSL − Z0)', `${fmt(s0 - z0)} m`],
+      ['HAT (MSL + Z0)', `${fmt(s0 + z0)} m`],
+      ['Formzahl', `${fmt(hasil.formzahl, 2)} (${hasil.tipePasut})`],
+      ['Rekaman', '365.0 hari'],
+    ];
+    datumBox.innerHTML = barisDatum.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  }
 
   Object.assign(datumValuesRelM, hasil.datum);
   perbaruiLabelNilaiDatum();
   renderKonturKomponenPasut();
 
-  box.innerHTML = `
-    <dl class="kv-table" style="margin-bottom:8px;">
-      <dt>Formzahl (F)</dt><dd>${hasil.formzahl.toFixed(4)} (${hasil.tipePasut})</dd>
-      <dt>Duduk Tengah (S0)</dt><dd>${fmt(hasil.s0)} m</dd>
-      <dt>Chart Datum (Z0)</dt><dd>${fmt(hasil.datum.CD, 2)} m rel MSL</dd>
-    </dl>
-    <details class="nested-box" open>
-      <summary>Konstanta Harmonik Admiralty (8 Utama)</summary>
-      <div class="nested-body">
-        <table class="mini-table">
-          <thead>
-            <tr><th>Komp.</th><th>Amplitudo (m)</th><th>Fase g (°)</th></tr>
-          </thead>
-          <tbody>
-            ${hasil.konstanta.map((k) => `
-              <tr>
-                <td>${k.nama}</td>
-                <td>${fmt(k.amplitudoM)}</td>
-                <td>${fmt(k.faseDeg, 2)}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  `;
+  const box = $('#admiraltyResult');
+  if (box) {
+    isi('#admiraltyStatus', `Selesai (${hasil.validHours}/696 jam valid) · MSL lokal (S0) = ${fmt(hasil.s0)} m`);
+    box.innerHTML = `...`; // tidak dieksekusi karena #admiraltyResult sudah dihapus
+  }
 }
 
-// ---- Grafik pasut historis 2014 ----
-const statusPasut = $('#status-pasut');
-const grafikPasut = $('#grafik-pasut');
-const centangRataPrs = $('#centangRataPrs');
-const filterPasut = $('#filter-pasut');
-const inputMulai = $('#pasut-mulai');
-const inputSampai = $('#pasut-sampai');
-const tombolTampilkan = $('button', filterPasut);
-const satuHariMs = 24 * 60 * 60 * 1000;
+const janjiPasut2014 = muatPasutSadeng();
 
-const formatTanggalPasut = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-
-function gambarPasut(data, rataPrs) {
-  const awal = Date.parse(`${inputMulai.value}T00:00:00Z`);
-  const sampai = Date.parse(`${inputSampai.value}T00:00:00Z`);
-  const akhir = sampai + satuHariMs;
-
-  grafikPasut.replaceChildren();
-
-  if (!Number.isFinite(awal) || !Number.isFinite(sampai) || awal > sampai) {
-    statusPasut.textContent = 'Tanggal mulai harus sama dengan atau sebelum tanggal akhir.';
-    return;
-  }
-
-  const periode = data.filter((d) => d.waktuMs >= awal && d.waktuMs < akhir);
-  const nilai = periode.flatMap((d) => [d.observasiM, d.rekonstruksiM]).filter(Number.isFinite);
-
-  if (!nilai.length) {
-    statusPasut.textContent = 'Tidak ada data pada rentang ini.';
-    return;
-  }
-
-  const tampilkanRata = centangRataPrs.checked && Number.isFinite(rataPrs);
-  if (tampilkanRata) nilai.push(rataPrs);
-
-  const min = Math.floor(Math.min(...nilai));
-  const max = Math.max(min + 1, Math.ceil(Math.max(...nilai)));
-  const yDari = (elevasi) => 110 - 95 * (elevasi - min) / (max - min);
-  const yRata = tampilkanRata ? yDari(rataPrs) : 0;
-
-  const garis = (kolom) => {
-    let tersambung = false;
-    return periode.map((d) => {
-      const elevasi = d[kolom];
-      if (!Number.isFinite(elevasi)) {
-        tersambung = false;
-        return '';
-      }
-      const titik = `${tersambung ? 'L' : 'M'} ${35 + 295 * (d.waktuMs - awal) / (akhir - awal)} ${yDari(elevasi)}`;
-      tersambung = true;
-      return titik;
-    }).join(' ');
-  };
-
-  grafikPasut.innerHTML = `
-    <line x1="35" x2="330" y1="15" y2="15" stroke="#ffffff" stroke-opacity="0.06"/>
-    <line x1="35" x2="330" y1="62" y2="62" stroke="#ffffff" stroke-opacity="0.06"/>
-    ${tampilkanRata ? `<line x1="35" x2="330" y1="${yRata}" y2="${yRata}" stroke="#34d399" stroke-dasharray="4 3"><title>Rata-rata PRS 2014: ${rataPrs.toFixed(3)} m</title></line>` : ''}
-    <path d="M35 15 V110 H330" fill="none" stroke="#475569"/>
-    <text x="30" y="19" text-anchor="end" fill="#94a3b8" font-size="9">${max} m</text>
-    <text x="30" y="112" text-anchor="end" fill="#94a3b8" font-size="9">${min} m</text>
-    <text x="35" y="128" fill="#fbbf24" font-size="9">${formatTanggalPasut.format(awal)}</text>
-    <text x="330" y="128" text-anchor="end" fill="#fbbf24" font-size="9">${formatTanggalPasut.format(akhir)}</text>
-    <path d="${garis('observasiM')}" fill="none" stroke="#38bdf8" stroke-width="2"/>
-    <path d="${garis('rekonstruksiM')}" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
-  `;
-
-  const kosong = periode.filter((d) => d.observasiM === null).length;
-  statusPasut.textContent = `${periode.length} jam data (${kosong} jam tanpa observasi).`;
-}
-
-muatPasutSadeng()
+janjiPasut2014
   .then((data) => {
-    const observasi = data.map((d) => d.observasiM).filter(Number.isFinite);
-    const rataPrs = observasi.length ? observasi.reduce((j, n) => j + n, 0) / observasi.length : null;
-    const gambar = () => gambarPasut(data, rataPrs);
-
-    tombolTampilkan.disabled = false;
-    filterPasut.addEventListener('submit', (event) => {
-      event.preventDefault();
-      gambar();
-    });
-    centangRataPrs.addEventListener('change', gambar);
-    gambar();
-
     const admStart = $('#admiraltyStart');
     const admBtn = $('#admiraltyRunBtn');
     const jalankanAdmiralty = () => {
@@ -2021,7 +2098,7 @@ muatPasutSadeng()
     jalankanAdmiralty();
   })
   .catch((error) => {
-    statusPasut.textContent = `Grafik gagal dimuat. ${error.message}`;
+    isi('#admiraltyStatus', `Data pasut 2014 gagal dimuat. ${error.message}`);
     console.error(error);
   });
 
@@ -2192,6 +2269,15 @@ async function pasangPrediksiSadeng() {
   const gridG = $('.grid-lines', bagian);
   const grafikPrediksi = $('#grafik-prediksi-svg', bagian);
   const wl = { waktu: $('#wl-time'), rel: $('#wl-rel'), elips: $('#wl-ellipsoid') };
+  const kurvaObs = $('.kurva-obs', bagian);
+  const tombolSumber = $$('.sumber-tab', bagian);
+  const datumG = $('.datum-lines', bagian);
+  const axisYG = $('.axis-y-labels', bagian);
+  const axisXG = $('.axis-x-labels', bagian);
+  const titikObsG = $('.titik-obs', bagian);
+  const penandaSegitiga = $('.penanda-segitiga', bagian);
+  const penandaBadge = $('.penanda-badge', bagian);
+  const penandaJam = $('.penanda-jam', bagian);
 
   const aturVisibilitasNol = () => {
     const vis = centangNol.checked ? 'visible' : 'hidden';
@@ -2239,8 +2325,24 @@ async function pasangPrediksiSadeng() {
       return { waktuMs, elevasiM };
     });
 
-    const awalCSV = data[0].waktuMs;
-    const akhirCSV = data[data.length - 1].waktuMs;
+    const dataPrediksi = data;
+    const awalPrediksi = dataPrediksi[0].waktuMs;
+    const akhirPrediksi = dataPrediksi[dataPrediksi.length - 1].waktuMs;
+
+    // Siapkan data 2014 dari fetch yang sama dengan panel kiri
+    let data2014 = [];
+    janjiPasut2014.then((baris2014) => {
+      data2014 = baris2014.map((d) => ({
+        waktuMs: d.waktuMs,
+        elevasiM: d.rekonstruksiM ?? d.observasiM ?? 0,
+        observasiM: d.observasiM,
+      }));
+    }).catch(() => {});
+
+    let sumberAktif = 'prediksi';
+    let dataAktif = dataPrediksi;
+    let awalCSV = awalPrediksi;
+    let akhirCSV = akhirPrediksi;
 
     // Sampel tertinggi & terendah dari daftar
     const ekstrem = (sampel) => sampel.reduce(
@@ -2253,7 +2355,7 @@ async function pasangPrediksiSadeng() {
 
     // ---- Kartu hidrografi ----
     function isiKartuHidrografi() {
-      const { tinggi, rendah } = ekstrem(data);
+      const { tinggi, rendah } = ekstrem(dataAktif);
       const elipsoid = (relM) => `${fmt(tinggiAirElipsoidM(relM))} m elipsoid`;
       const waktu = (s) => `${formatHariWIB.format(s.waktuMs)} · ${formatJamWIB.format(s.waktuMs)} WIB`;
 
@@ -2267,122 +2369,157 @@ async function pasangPrediksiSadeng() {
     }
     isiKartuHidrografi();
 
-    // ---- Pasang surut harian (ekstrem hari ini) ----
+    // ---- Helper indeks & interpolasi elevasi (dipakai grafik batang & prediksi) ----
+    function indeksPada(ms) {
+      let kiri = 0;
+      let kanan = dataAktif.length;
+      while (kiri < kanan) {
+        const tengah = Math.floor((kiri + kanan) / 2);
+        if (dataAktif[tengah].waktuMs < ms) kiri = tengah + 1;
+        else kanan = tengah;
+      }
+      return kiri;
+    }
+
+    function elevasiPada(ms) {
+      const i = indeksPada(ms);
+      if (i >= dataAktif.length) return dataAktif[dataAktif.length - 1].elevasiM;
+      const kanan = dataAktif[i];
+      if (i === 0 || kanan.waktuMs === ms) return kanan.elevasiM;
+      const kiri = dataAktif[i - 1];
+      return kiri.elevasiM + ((ms - kiri.waktuMs) / (kanan.waktuMs - kiri.waktuMs)) * (kanan.elevasiM - kiri.elevasiM);
+    }
+    function observasiPada(ms) {
+      const i = indeksPada(ms);
+      if (i >= dataAktif.length) return dataAktif[dataAktif.length - 1].observasiM ?? null;
+      const kanan = dataAktif[i];
+      if (i === 0 || kanan.waktuMs === ms) return kanan.observasiM ?? null;
+      const kiri = dataAktif[i - 1];
+      if (!Number.isFinite(kiri.observasiM) || !Number.isFinite(kanan.observasiM)) {
+        return kanan.observasiM ?? kiri.observasiM ?? null;
+      }
+      return kiri.observasiM + ((ms - kiri.waktuMs) / (kanan.waktuMs - kiri.waktuMs)) * (kanan.observasiM - kiri.observasiM);
+    }
+
+    // ---- Pasang surut harian (mengikuti waktu aktif simulasi) ----
     let hariPasutTerakhir;
 
-    function perbaruiPasutHariIni() {
-      const awalHariWIB = Math.floor((Date.now() + offsetWIB) / hari) * hari - offsetWIB;
+    function perbaruiPasutHariIni(waktuAktifMs = Date.now()) {
+      const awalHariWIB = Math.floor((waktuAktifMs + offsetWIB) / hari) * hari - offsetWIB;
       if (awalHariWIB === hariPasutTerakhir) return;
       hariPasutTerakhir = awalHariWIB;
 
       const akhirHariWIB = awalHariWIB + hari;
       const tglStr = formatHariWIB.format(awalHariWIB);
 
-      if (awalHariWIB < awalCSV || akhirHariWIB > akhirCSV) {
-        isi('#sadeng-tanggal-pasut', `${tglStr} · cakupan CSV tidak lengkap`);
+      if (akhirHariWIB <= awalCSV || awalHariWIB >= akhirCSV) {
+        isi('#sadeng-tanggal-pasut', `${tglStr} · tidak ada data CSV`);
         return;
       }
 
-      const sampelHariIni = data.filter(({ waktuMs, elevasiM }) =>
+      const sampelHariIni = dataAktif.filter(({ waktuMs, elevasiM }) =>
         waktuMs >= awalHariWIB && waktuMs < akhirHariWIB && Number.isFinite(elevasiM));
       if (!sampelHariIni.length) return;
 
       const { tinggi, rendah } = ekstrem(sampelHariIni);
-      isi('#sadeng-tanggal-pasut', `${tglStr} (prediksi harmonik 10 menit)`);
+      const labelData = sumberAktif === '2014'
+        ? 'data input 2014 (interval 1 jam)'
+        : 'prediksi harmonik 10 menit';
+      isi('#sadeng-tanggal-pasut', `${tglStr} (${labelData})`);
       isi('#sadeng-pasut-tinggi', `${fmt(tinggi.elevasiM)} m`);
       isi('#sadeng-pasut-tinggi-jam', `pukul ${formatJamWIB.format(tinggi.waktuMs)} WIB`);
       isi('#sadeng-pasut-rendah', `${fmt(rendah.elevasiM)} m`);
       isi('#sadeng-pasut-rendah-jam', `pukul ${formatJamWIB.format(rendah.waktuMs)} WIB`);
     }
-    perbaruiPasutHariIni();
-    setInterval(perbaruiPasutHariIni, 60 * 1000);
 
-    // ---- Grafik batang pasut harian ----
+    // ---- Grafik batang pasut harian (garis merah ikut waktu play) ----
     let datumBatang = null;
-    let cacheBatang = { awal: null, tinggi: null, rendah: null, sampel: [] };
+    let cacheBatang = { awal: null, y: null, garisKini: null, badgeKini: null, teksKini: null };
 
-    function gambarBatangPasut() {
+    function gambarBatangPasut(waktuAktifMs = Date.now()) {
       const svg = $('#sadeng-batang-pasut');
       if (!svg) return;
 
-      const sekarang = Date.now();
-      const awalHari = Math.floor((sekarang + offsetWIB) / hari) * hari - offsetWIB;
+      const awalHari = Math.floor((waktuAktifMs + offsetWIB) / hari) * hari - offsetWIB;
       const akhirHari = awalHari + hari;
 
-      if (awalHari < awalCSV || akhirHari > akhirCSV) {
+      if (akhirHari <= awalCSV || awalHari >= akhirCSV) {
         svg.replaceChildren();
+        cacheBatang.awal = null;
         return;
       }
 
       if (!datumBatang) {
-        const { tinggi, rendah } = ekstrem(data);
-        datumBatang = { hhwl: tinggi.elevasiM, msl: 0, llwl: rendah.elevasiM };
+        const { tinggi, rendah } = ekstrem(dataAktif);
+        const mslAktif = sumberAktif === '2014' ? (hasilAdmiraltyAktif?.s0 ?? 0) : 0;
+        datumBatang = { hhwl: tinggi.elevasiM, msl: mslAktif, llwl: rendah.elevasiM };
       }
 
+      // Bangun ulang struktur SVG hanya saat berganti hari
       if (cacheBatang.awal !== awalHari) {
-        const sampel = data.filter((d) => d.waktuMs >= awalHari && d.waktuMs < akhirHari);
+        const sampel = dataAktif.filter((d) => d.waktuMs >= awalHari && d.waktuMs < akhirHari);
         if (!sampel.length) return;
-        cacheBatang = { awal: awalHari, ...ekstrem(sampel), sampel };
+        const { tinggi, rendah } = ekstrem(sampel);
+
+        const { hhwl, msl, llwl } = datumBatang;
+        const vMin = Math.min(llwl, rendah.elevasiM) - 0.25;
+        const vMaks = Math.max(hhwl, tinggi.elevasiM) + 0.25;
+        const y = (v) => 170 - 156 * (v - vMin) / (vMaks - vMin);
+        const kiri = 36;
+        const kanan = 228;
+
+        let sumbu = '';
+        for (let v = Math.ceil(vMin * 2) / 2; v <= vMaks; v += 0.5) {
+          sumbu += `
+            <line x1="${kiri}" x2="${kanan}" y1="${y(v)}" y2="${y(v)}" stroke="#ffffff" stroke-opacity="0.07"/>
+            <text x="${kiri - 5}" y="${y(v) + 3}" text-anchor="end" fill="#94a3b8" font-size="9">${fmt(v, 2)}</text>`;
+        }
+
+        const garisDatum = (nilai, nama) => `
+          <line x1="${kiri}" x2="${kanan}" y1="${y(nilai)}" y2="${y(nilai)}" stroke="#d5dde8" stroke-opacity="0.65" stroke-dasharray="5 4"/>
+          <text x="${kanan + 5}" y="${y(nilai) + 3}" fill="#d5dde8" font-size="9" font-weight="700">${nama} ${fmt(nilai, 2)}</text>`;
+
+        const batang = (nilai, x, id) => `
+          <rect x="${x}" y="${y(nilai)}" width="48" height="${170 - y(nilai)}" rx="6" fill="url(#${id})"/>
+          <text x="${x + 24}" y="${y(nilai) + 14}" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" stroke="#00000066" stroke-width="2" paint-order="stroke">${fmt(nilai, 2)}</text>`;
+
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="grad-tinggi" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/>
+            </linearGradient>
+            <linearGradient id="grad-rendah" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fde047"/><stop offset="1" stop-color="#d97706"/>
+            </linearGradient>
+          </defs>
+          ${sumbu}
+          ${batang(tinggi.elevasiM, 58, 'grad-tinggi')}
+          ${batang(rendah.elevasiM, 138, 'grad-rendah')}
+          ${garisDatum(hhwl, 'HHWL')}
+          ${garisDatum(msl, 'MSL')}
+          ${garisDatum(llwl, 'LLWL')}
+          <line class="garis-kini" x1="${kiri}" x2="${kanan}" y1="0" y2="0" stroke="#ff4d6d" stroke-width="2"/>
+          <rect class="badge-kini" x="${kanan + 3}" y="0" width="64" height="18" rx="4" fill="#ff4d6d"/>
+          <text class="teks-kini" x="${kanan + 35}" y="0" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700"></text>`;
+
+        cacheBatang = {
+          awal: awalHari,
+          y,
+          garisKini: $('.garis-kini', svg),
+          badgeKini: $('.badge-kini', svg),
+          teksKini: $('.teks-kini', svg),
+        };
       }
 
-      const { tinggi, rendah, sampel } = cacheBatang;
-
-      let sebelum = sampel[0];
-      let sesudah = sampel[sampel.length - 1];
-      for (const s of sampel) {
-        if (s.waktuMs <= sekarang) sebelum = s;
-        else { sesudah = s; break; }
-      }
-      const selang = sesudah.waktuMs - sebelum.waktuMs;
-      const sekarangM = selang > 0
-        ? sebelum.elevasiM + ((sekarang - sebelum.waktuMs) / selang) * (sesudah.elevasiM - sebelum.elevasiM)
-        : sebelum.elevasiM;
-
-      const { hhwl, msl, llwl } = datumBatang;
-      const vMin = Math.min(llwl, rendah.elevasiM) - 0.25;
-      const vMaks = Math.max(hhwl, tinggi.elevasiM) + 0.25;
-      const y = (v) => 170 - 156 * (v - vMin) / (vMaks - vMin);
-      const kiri = 36;
-      const kanan = 228;
-
-      let sumbu = '';
-      for (let v = Math.ceil(vMin * 2) / 2; v <= vMaks; v += 0.5) {
-        sumbu += `
-          <line x1="${kiri}" x2="${kanan}" y1="${y(v)}" y2="${y(v)}" stroke="#ffffff" stroke-opacity="0.07"/>
-          <text x="${kiri - 5}" y="${y(v) + 3}" text-anchor="end" fill="#94a3b8" font-size="9">${fmt(v, 2)}</text>`;
-      }
-
-      const garisDatum = (nilai, nama) => `
-        <line x1="${kiri}" x2="${kanan}" y1="${y(nilai)}" y2="${y(nilai)}" stroke="#d5dde8" stroke-opacity="0.65" stroke-dasharray="5 4"/>
-        <text x="${kanan + 5}" y="${y(nilai) + 3}" fill="#d5dde8" font-size="9" font-weight="700">${nama} ${fmt(nilai, 2)}</text>`;
-
-      const batang = (nilai, x, id) => `
-        <rect x="${x}" y="${y(nilai)}" width="48" height="${170 - y(nilai)}" rx="6" fill="url(#${id})"/>
-        <text x="${x + 24}" y="${y(nilai) + 14}" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" stroke="#00000066" stroke-width="2" paint-order="stroke">${fmt(nilai, 2)}</text>`;
-
-      const yKini = y(sekarangM);
-
-      svg.innerHTML = `
-        <defs>
-          <linearGradient id="grad-tinggi" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/>
-          </linearGradient>
-          <linearGradient id="grad-rendah" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#fde047"/><stop offset="1" stop-color="#d97706"/>
-          </linearGradient>
-        </defs>
-        ${sumbu}
-        ${batang(tinggi.elevasiM, 58, 'grad-tinggi')}
-        ${batang(rendah.elevasiM, 138, 'grad-rendah')}
-        ${garisDatum(hhwl, 'HHWL')}
-        ${garisDatum(msl, 'MSL')}
-        ${garisDatum(llwl, 'LLWL')}
-        <line x1="${kiri}" x2="${kanan}" y1="${yKini}" y2="${yKini}" stroke="#ff4d6d" stroke-width="2"/>
-        <rect x="${kanan + 3}" y="${yKini - 9}" width="64" height="18" rx="4" fill="#ff4d6d"/>
-        <text x="${kanan + 35}" y="${yKini + 4}" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">${fmt(sekarangM, 2)} m</text>`;
+      // Perbarui posisi garis merah & label secara ringan di setiap frame
+      const sekarangM = elevasiPada(waktuAktifMs);
+      const yKini = cacheBatang.y(sekarangM);
+      cacheBatang.garisKini?.setAttribute('y1', yKini);
+      cacheBatang.garisKini?.setAttribute('y2', yKini);
+      cacheBatang.badgeKini?.setAttribute('y', yKini - 9);
+      cacheBatang.teksKini?.setAttribute('y', yKini + 4);
+      if (cacheBatang.teksKini) cacheBatang.teksKini.textContent = `${fmt(sekarangM, 2)} m`;
     }
-    gambarBatangPasut();
-    setInterval(gambarBatangPasut, 60 * 1000);
 
     // ---- Timeline & grafik prediksi ----
     let awalGrafik;
@@ -2395,37 +2532,44 @@ async function pasangPrediksiSadeng() {
     let terakhirTs = null;
     let waktuPutar = 0;
 
-    function indeksPada(ms) {
-      let kiri = 0;
-      let kanan = data.length;
-      while (kiri < kanan) {
-        const tengah = Math.floor((kiri + kanan) / 2);
-        if (data[tengah].waktuMs < ms) kiri = tengah + 1;
-        else kanan = tengah;
-      }
-      return kiri;
-    }
-
-    function elevasiPada(ms) {
-      const i = indeksPada(ms);
-      const kanan = data[i];
-      if (i === 0 || kanan.waktuMs === ms) return kanan.elevasiM;
-      const kiri = data[i - 1];
-      return kiri.elevasiM + ((ms - kiri.waktuMs) / (kanan.waktuMs - kiri.waktuMs)) * (kanan.elevasiM - kiri.elevasiM);
-    }
-
-    const posisiX = (ms) => 36 + 250 * (ms - awalGrafik) / (akhirGrafik - awalGrafik);
-    const posisiY = (meter) => 136 - 120 * (meter - minimum) / (maksimum - minimum);
+    const PLOT_L = 34;
+    const PLOT_W = 234;
+    const PLOT_T = 26;
+    const PLOT_H = 150;
+    const posisiX = (ms) => PLOT_L + PLOT_W * (ms - awalGrafik) / (akhirGrafik - awalGrafik);
+    const posisiY = (meter) => (PLOT_T + PLOT_H) - PLOT_H * (meter - minimum) / (maksimum - minimum);
 
     function tampilkanWaktu(ms) {
       const meter = elevasiPada(ms);
-      const tinggiAirM = tinggiAirElipsoidM(meter);
-      perbaruiStatusPasut(meter);
+      const s0Offset = (sumberAktif === '2014' && hasilAdmiraltyAktif) ? hasilAdmiraltyAktif.s0 : 0;
+      const relMslM = meter - s0Offset;
+      const tinggiAirM = tinggiAirElipsoidM(relMslM);
+      perbaruiStatusPasut(relMslM);
       const x = posisiX(ms);
+      if (sumberAktif === '2014') {
+        const obs = observasiPada(ms);
+        const residu = Number.isFinite(obs) ? obs - meter : null;
+        const cdAbs = hasilAdmiraltyAktif ? hasilAdmiraltyAktif.s0 - Math.abs(hasilAdmiraltyAktif.datum.CD) : 0;
+        const diAtasCd = Number.isFinite(obs) ? obs - cdAbs : null;
+        tulis($('#wl2014-time'), formatJamWIB.format(ms).replace('.', ':'));
+        tulis($('#wl2014-obs'), Number.isFinite(obs) ? `${obs.toFixed(3)} m` : '—');
+        tulis($('#wl2014-pred'), `${meter.toFixed(3)} m`);
+        tulis($('#wl2014-residu'), Number.isFinite(residu) ? `${residu >= 0 ? '+' : ''}${residu.toFixed(3)} m` : '—');
+        tulis($('#wl2014-cd'), Number.isFinite(diAtasCd) ? `${diAtasCd.toFixed(3)} m` : '—');
+      }
 
       penanda.setAttribute('x1', x);
       penanda.setAttribute('x2', x);
       penanda.setAttribute('visibility', 'visible');
+
+      const tx = Math.min(PLOT_L + PLOT_W - 19, Math.max(PLOT_L + 19, x));
+      penandaSegitiga?.setAttribute('transform', `translate(${x},0)`);
+      penandaSegitiga?.setAttribute('visibility', 'visible');
+      penandaBadge?.setAttribute('x', tx - 19);
+      penandaBadge?.setAttribute('visibility', 'visible');
+      penandaJam?.setAttribute('x', tx);
+      penandaJam?.setAttribute('visibility', 'visible');
+      if (penandaJam) penandaJam.textContent = formatJamWIB.format(ms).replace('.', ':');
 
       titik.setAttribute('cx', x);
       titik.setAttribute('cy', posisiY(meter));
@@ -2435,66 +2579,168 @@ async function pasangPrediksiSadeng() {
 
       tulis(waktuBesarEl, waktuLengkapWIB(ms));
       tulis(wl.waktu, `${formatJamWIB.format(ms)} WIB`);
-      tulis(wl.rel, `${meter >= 0 ? '+' : ''}${meter.toFixed(3)} m`);
+      tulis(wl.rel, `${relMslM >= 0 ? '+' : ''}${relMslM.toFixed(3)} m`);
       tulis(wl.elips, `${tinggiAirM.toFixed(3)} m`);
       tulis(hud.water, `${tinggiAirM.toFixed(2)} m`);
 
       status.textContent =
-        `${formatWaktu.format(ms)} WIB · ${meter.toFixed(3)} m relatif · ` +
+        `${formatWaktu.format(ms)} WIB · ${relMslM >= 0 ? '+' : ''}${relMslM.toFixed(3)} m rel MSL · ` +
         `Tinggi simulasi: ${tinggiAirM.toFixed(3)} m (elipsoid)`;
+
+      perbaruiPasutHariIni(ms);
+      gambarBatangPasut(ms);
 
       tinggiAirTampilM = tinggiAirM;
       viewer.scene.requestRender();
     }
 
     function gambarJendela(mulai, batas) {
-      if (!Number.isFinite(mulai) || mulai < awalCSV || batas > akhirCSV) {
-        info.textContent = 'Rentang ini di luar cakupan CSV. Pilih tanggal lain.';
-        return false;
-      }
+      if (!Number.isFinite(mulai) || !Number.isFinite(batas)) {
+      info.textContent = 'Tanggal tidak valid.';
+      return false;
+    }
 
-      awalGrafik = mulai;
-      akhirGrafik = batas;
+    const mulaiEfektif = Math.max(mulai, awalCSV);
+    const batasEfektif = Math.min(batas, akhirCSV);
+    if (mulaiEfektif >= batasEfektif) {
+      info.textContent = 'Rentang ini di luar cakupan CSV. Pilih tanggal lain.';
+      return false;
+    }
+
+    mulai = mulaiEfektif;
+    batas = batasEfektif;
+    awalGrafik = mulai;
+    akhirGrafik = batas;
 
       const sampel = [
         { waktuMs: mulai, elevasiM: elevasiPada(mulai) },
-        ...data.slice(indeksPada(mulai + 1), indeksPada(batas)),
+        ...dataAktif.slice(indeksPada(mulai + 1), indeksPada(batas)),
         { waktuMs: batas, elevasiM: elevasiPada(batas) },
       ];
 
       const nilai = sampel.map((d) => d.elevasiM);
-      minimum = Math.min(-0.5, ...nilai);
-      maksimum = Math.max(0.5, ...nilai, minimum + 0.01);
+      const s0Admiralty = hasilAdmiraltyAktif?.s0 ?? 0;
+      if (sumberAktif === '2014') {
+        const nilaiDatum = Object.values(datumValuesRelM)
+          .filter(Number.isFinite)
+          .map((v) => v + s0Admiralty);
+        minimum = Math.min(...nilai, ...nilaiDatum) - 0.15;
+        maksimum = Math.max(...nilai, ...nilaiDatum) + 0.15;
+      } else {
+        minimum = Math.min(-0.5, ...nilai);
+        maksimum = Math.max(0.5, ...nilai, minimum + 0.01);
+      }
 
-      const yNol = posisiY(0);
-      garisNol.setAttribute('y1', yNol);
-      garisNol.setAttribute('y2', yNol);
-      labelNolKanan?.setAttribute('y', yNol + 3);
-      aturVisibilitasNol();
-
+      // Grid horizontal & vertikal
       if (gridG) {
         let gHtml = '';
-        for (let i = 1; i <= 4; i += 1) {
-          const gy = 16 + (120 * i) / 5;
-          gHtml += `<line x1="36" x2="286" y1="${gy}" y2="${gy}" stroke="#ffffff" stroke-opacity="0.06"/>`;
+        for (let i = 1; i <= 5; i += 1) {
+          const gy = PLOT_T + (PLOT_H * i) / 6;
+          gHtml += `<line x1="${PLOT_L}" x2="${PLOT_L + PLOT_W}" y1="${gy}" y2="${gy}" stroke="#ffffff" stroke-opacity="0.06"/>`;
         }
         for (let i = 1; i <= 5; i += 1) {
-          const gx = 36 + (250 * i) / 6;
-          gHtml += `<line x1="${gx}" x2="${gx}" y1="16" y2="136" stroke="#ffffff" stroke-opacity="0.06"/>`;
+          const gx = PLOT_L + (PLOT_W * i) / 6;
+          gHtml += `<line x1="${gx}" x2="${gx}" y1="${PLOT_T}" y2="${PLOT_T + PLOT_H}" stroke="#ffffff" stroke-opacity="0.06"/>`;
         }
         gridG.innerHTML = gHtml;
       }
 
-      $('.atas', bagian).textContent = maksimum.toFixed(1);
-      $('.tengah-y', bagian).textContent = ((maksimum + minimum) / 2).toFixed(1);
-      $('.bawah', bagian).textContent = minimum.toFixed(1);
-      $('.awal', bagian).textContent = formatSumbu.format(mulai);
-      $('.akhir', bagian).textContent = formatSumbu.format(batas);
+      // Label sumbu Y
+      if (axisYG) {
+        let yHtml = '';
+        const step = sumberAktif === '2014' ? 0.5 : (maksimum - minimum) / 4;
+        for (let v = Math.ceil(minimum / step) * step; v <= maksimum; v += step) {
+          const py = posisiY(v);
+          if (py < PLOT_T + 4 || py > PLOT_T + PLOT_H - 2) continue;
+          yHtml += `<text x="${PLOT_L - 4}" y="${py + 3}" text-anchor="end" fill="#94a3b8" font-size="8.5">${v.toFixed(1)}</text>`;
+        }
+        axisYG.innerHTML = yHtml;
+      }
+
+      // Label sumbu X (tengah malam di-highlight emas dd/mm)
+      if (axisXG) {
+        let xHtml = '';
+        for (let i = 0; i <= 4; i += 1) {
+          const tMs = mulai + ((batas - mulai) * i) / 4;
+          const px = posisiX(tMs);
+          const jamStr = formatJamWIB.format(tMs).replace('.', ':');
+          const tglStr = tanggalWIB(tMs);
+          const isTengahMalam = jamStr === '00:00';
+          const teks = isTengahMalam ? `${tglStr.slice(8, 10)}/${tglStr.slice(5, 7)}` : jamStr;
+          const anchor = i === 0 ? 'start' : i === 4 ? 'end' : 'middle';
+          xHtml += `<text x="${px}" y="${PLOT_T + PLOT_H + 14}" text-anchor="${anchor}" fill="${isTengahMalam ? '#fbbf24' : '#94a3b8'}" font-size="8.5" font-weight="${isTengahMalam ? '700' : '400'}">${teks}</text>`;
+        }
+        axisXG.innerHTML = xHtml;
+      }
+
+      // 9 garis datum horizontal + label kanan anti-tumpuk (khusus mode Input 2014)
+      if (datumG) {
+        if (sumberAktif === '2014') {
+          const daftarDatum = TIDAL_DATUM_LEVELS.map((d) => {
+            const valAbs = datumValuesRelM[d.key] + s0Admiralty;
+            return {
+              ...d,
+              val: valAbs,
+              yLine: posisiY(valAbs),
+            };
+          }).filter((d) => Number.isFinite(d.val));
+
+          // Dorong label ke bawah minimal 9.5px supaya tidak bertumpuk
+          daftarDatum.sort((a, b) => a.yLine - b.yLine);
+          let lastY = PLOT_T - 4;
+          daftarDatum.forEach((d) => {
+            d.yLabel = Math.max(d.yLine, lastY + 9.5);
+            lastY = d.yLabel;
+          });
+
+          datumG.innerHTML = daftarDatum.map((d) => {
+            const labelSingkat = d.key === 'CD' ? 'CD' : d.label;
+            const tebal = d.key === 'MSL' ? '1.8' : '1.1';
+            return `
+              <line x1="${PLOT_L}" x2="${PLOT_L + PLOT_W}" y1="${d.yLine}" y2="${d.yLine}" stroke="${d.color}" stroke-width="${tebal}" stroke-dasharray="4 3" opacity="0.9"/>
+              <text x="${PLOT_L + PLOT_W + 4}" y="${d.yLabel + 3}" fill="${d.color}" font-size="8" font-weight="700">${labelSingkat} ${d.val.toFixed(2)}</text>`;
+          }).join('');
+          garisNol.setAttribute('visibility', 'hidden');
+          labelNolKanan?.setAttribute('visibility', 'hidden');
+        } else {
+          datumG.innerHTML = '';
+          const yNol = posisiY(0);
+          garisNol.setAttribute('y1', yNol);
+          garisNol.setAttribute('y2', yNol);
+          labelNolKanan?.setAttribute('y', yNol + 3);
+          aturVisibilitasNol();
+        }
+      }
 
       tulis(batasAwalEl, tanggalWIB(mulai));
       tulis(batasAkhirEl, tanggalWIB(batas));
 
+      // Kurva utama & observasi + titik-titik biru per jam
       kurva.setAttribute('d', sampel.map((d, i) => `${i === 0 ? 'M' : 'L'} ${posisiX(d.waktuMs)} ${posisiY(d.elevasiM)}`).join(' '));
+      if (sumberAktif === '2014') {
+        kurva.setAttribute('stroke', '#fbbf24');
+        kurva.setAttribute('stroke-dasharray', '4 3');
+        let sambung = false;
+        let dotsHtml = '';
+        const pathObs = sampel.map((d) => {
+          if (!Number.isFinite(d.observasiM)) { sambung = false; return ''; }
+          const px = posisiX(d.waktuMs);
+          const py = posisiY(d.observasiM);
+          if (batas - mulai <= 48 * 3600_000) {
+            dotsHtml += `<circle cx="${px}" cy="${py}" r="2.2" fill="#38bdf8"/>`;
+          }
+          const p = `${sambung ? 'L' : 'M'} ${px} ${py}`;
+          sambung = true;
+          return p;
+        }).join(' ');
+        kurvaObs?.setAttribute('d', pathObs);
+        if (titikObsG) titikObsG.innerHTML = dotsHtml;
+      } else {
+        kurva.setAttribute('stroke', '#3ddc97');
+        kurva.removeAttribute('stroke-dasharray');
+        kurvaObs?.setAttribute('d', '');
+        if (titikObsG) titikObsG.innerHTML = '';
+      }
 
       info.textContent = `${formatWaktu.format(mulai)} → ${formatWaktu.format(batas)} WIB`;
       slider.max = (batas - mulai) / menit;
@@ -2529,6 +2775,19 @@ async function pasangPrediksiSadeng() {
       waktuPutar += (selisihMs / 1000) * Number(kecepatan.value);
 
       if (waktuPutar >= akhirGrafik) {
+        const durasiJendela = akhirGrafik - awalGrafik;
+        // Jika belum sampai akhir dataset (akhir tahun 2014), geser ke jendela hari berikutnya & lanjut putar
+        if (akhirGrafik < akhirCSV) {
+          const mulaiBaru = akhirGrafik;
+          const batasBaru = Math.min(mulaiBaru + durasiJendela, akhirCSV);
+          if (batasBaru > mulaiBaru) {
+            tanggal.value = tanggalWIB(mulaiBaru);
+            gambarJendela(mulaiBaru, batasBaru);
+            waktuPutar = mulaiBaru;
+            animasiId = requestAnimationFrame(langkahPutar);
+            return;
+          }
+        }
         hentikanPutar();
         tampilkanWaktu(akhirGrafik);
         return;
@@ -2617,7 +2876,7 @@ async function pasangPrediksiSadeng() {
       jeda();
       const kotak = grafikPrediksi.getBoundingClientRect();
       const x = (event.clientX - kotak.left) * (340 / kotak.width);
-      const fraksi = Math.min(1, Math.max(0, (x - 36) / 250));
+      const fraksi = Math.min(1, Math.max(0, (x - PLOT_L) / PLOT_W));
       tampilkanWaktu(Math.round((awalGrafik + fraksi * (akhirGrafik - awalGrafik)) / menit) * menit);
     };
 
@@ -2632,6 +2891,57 @@ async function pasangPrediksiSadeng() {
     pendengarAcuanTinggi.push(() => {
       isiKartuHidrografi();
       if (Number.isFinite(awalGrafik)) tampilkanWaktu(awalGrafik + Number(slider.value) * menit);
+    });
+
+    function gantiSumber(mode) {
+      if (mode === sumberAktif) return;
+      if (mode === '2014' && !data2014.length) {
+        info.textContent = 'Data input 2014 belum selesai dimuat.';
+        return;
+      }
+
+      jeda();
+      sumberAktif = mode;
+      tombolSumber.forEach((btn) => {
+        const aktif = btn.dataset.sumber === mode;
+        btn.classList.toggle('aktif', aktif);
+        btn.setAttribute('aria-selected', String(aktif));
+      });
+
+      if (mode === '2014') {
+        dataAktif = data2014;
+        awalCSV = data2014[0].waktuMs;
+        akhirCSV = data2014[data2014.length - 1].waktuMs;
+        tanggal.min = '2014-01-01';
+        tanggal.max = '2014-12-31';
+        tanggal.value = '2014-01-01';
+        pilihan.value = 'harian';
+        tombolSekarang.disabled = true;
+      } else {
+        dataAktif = dataPrediksi;
+        awalCSV = awalPrediksi;
+        akhirCSV = akhirPrediksi;
+        tanggal.removeAttribute('min');
+        tanggal.removeAttribute('max');
+        tanggal.value = tanggalWIB(Date.now());
+        pilihan.value = 'harian';
+        tombolSekarang.disabled = false;
+      }
+
+      const mode2014 = mode === '2014';
+      $('#wl-prediksi-table').hidden = mode2014;
+      $('#wl-2014-table').hidden = !mode2014;
+      $('#datum-admiralty-card').hidden = !mode2014;
+
+      hariPasutTerakhir = undefined;
+      cacheBatang.awal = null;
+      datumBatang = null;
+      isiKartuHidrografi();
+      gambarRentang();
+    }
+
+    tombolSumber.forEach((btn) => {
+      btn.addEventListener('click', () => gantiSumber(btn.dataset.sumber));
     });
 
     tanggal.value = tanggalWIB(Date.now());
