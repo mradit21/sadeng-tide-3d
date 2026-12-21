@@ -1794,3 +1794,92 @@ body.mode-ringan * {
   font-size: 9.5px;
   font-weight: 700;
 }
+
+.dash-nav-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.dash-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #e6f4f7;
+  text-decoration: none;
+  background: rgba(8, 32, 46, 0.72);
+  border: 1px solid rgba(110, 211, 224, 0.28);
+  backdrop-filter: blur(8px);
+  transition: background 0.2s, border-color 0.2s;
+  white-space: nowrap;
+}
+
+.dash-nav-btn:hover {
+  background: rgba(15, 124, 140, 0.45);
+  border-color: rgba(110, 211, 224, 0.65);
+}
+
+.dash-nav-btn--accent {
+  border-color: rgba(242, 183, 5, 0.5);
+  color: #ffd54f;
+}
+
+.dash-nav-btn--accent:hover {
+  background: rgba(242, 183, 5, 0.2);
+}
+
+@media (max-width: 640px) {
+  .dash-nav-btn {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+}
+
+.hud-btn-mobile,
+.sadeng-hud-pill {
+  white-space: nowrap;
+}
+
+@media (min-width: 1025px) {
+  .sadeng-hud-atas {
+    max-width: calc(100vw - 716px);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  body.hide-kiri.hide-kanan .sadeng-hud-atas {
+    max-width: calc(100vw - 24px);
+  }
+}
+
+body.light-mode .dash-nav-btn {
+  background: rgba(255, 255, 255, 0.78);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.18);
+}
+
+body.light-mode .dash-nav-btn:hover {
+  background: rgba(2, 132, 199, 0.14);
+  border-color: rgba(2, 132, 199, 0.5);
+}
+
+body.light-mode .dash-nav-btn--accent {
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.45);
+}
+
+body.light-mode .dash-nav-btn--accent:hover {
+  background: rgba(217, 119, 6, 0.14);
+}
+
+@media (max-width: 640px) {
+  .dash-nav-btn {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
