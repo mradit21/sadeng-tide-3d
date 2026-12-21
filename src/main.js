@@ -332,6 +332,9 @@ rootApp.innerHTML = `
         <button type="button" id="tinggiNolAirReset" class="btn-grad">Kembalikan ke acuan awal</button>
       </div>
       <p class="hint-text" id="tinggiNolAirStatus" role="status"></p>
+      <p class="hint-text"><strong>MSL berada +0,524 m di atas 0 DEM (EGM2008).</strong></p>
+      <p class="hint-text">Titik TKG 0DSG: 3,312 m (INAGeoid) + offset 0,488 m = 3,800 m (EGM2008). Beda tinggi TKG ke MSL: 3,274 m.</p>
+      <p class="hint-text">Acuan tampilan 25,18 m belum memasukkan selisih MSL ini.</p>
     </section>
 
     <section class="card card-accent-blue">
@@ -881,6 +884,7 @@ const permukaanAirSadeng = viewer.entities.add({
       110.76816659, -8.15178380,
     ]),
     height: new CallbackProperty(() => tinggiAirTampilM, false),
+    granularity: CesiumMath.toRadians(0.002),
     material: new Color(0.0, 0.75, 1.0, 0.40),
   },
 });
@@ -920,17 +924,16 @@ datumTreeList.innerHTML = TIDAL_DATUM_LEVELS.map((d) => `
     </div>
   `).join('');
 
-const datumPolylines = viewer.scene.primitives.add(new PolylineCollection());
 let demGridCache = null;
 
 async function bangunGridDEMNAS(terrain) {
   if (!terrain) return null;
-  const lonMin = 110.785;
-  const lonMax = 110.812;
-  const latMin = -8.202;
-  const latMax = -8.176;
-  const cols = 65;
-  const rows = 65;
+  const lonMin = 110.793;
+  const lonMax = 110.803;
+  const latMin = -8.195;
+  const latMax = -8.185;
+  const cols = 150;
+  const rows = 150;
 
   const titik = [];
   for (let r = 0; r < rows; r += 1) {
@@ -1006,41 +1009,83 @@ const perbaruiLabelNilaiDatum = () => {
   for (const d of TIDAL_DATUM_LEVELS) isi(`#datum-val-${d.key}`, formatDatumVal(datumValuesRelM[d.key]));
 };
 
+// ======================================================
+// KONTUR KOMPONEN PASUT PER-PIKSEL (100% PAS DENGAN AIR)
+// ======================================================
+const DATUM_MATERIAL = new Material({
+  fabric: {
+    type: 'SadengDatumContours',
+    uniforms: {
+      u_h0: 0, u_on0: 0, u_c0: Color.fromCssColorString('#f43f5e'),
+      u_h1: 0, u_on1: 0, u_c1: Color.fromCssColorString('#fb923c'),
+      u_h2: 0, u_on2: 0, u_c2: Color.fromCssColorString('#facc15'),
+      u_h3: 0, u_on3: 0, u_c3: Color.fromCssColorString('#fef08a'),
+      u_h4: 0, u_on4: 0, u_c4: Color.fromCssColorString('#34d399'),
+      u_h5: 0, u_on5: 0, u_c5: Color.fromCssColorString('#67e8f9'),
+      u_h6: 0, u_on6: 0, u_c6: Color.fromCssColorString('#38bdf8'),
+      u_h7: 0, u_on7: 0, u_c7: Color.fromCssColorString('#60a5fa'),
+      u_h8: 0, u_on8: 0, u_c8: Color.fromCssColorString('#a78bfa'),
+    },
+    source: `
+      czm_material czm_getMaterial(czm_materialInput materialInput) {
+        czm_material material = czm_getDefaultMaterial(materialInput);
+        float h = materialInput.height;
+        float fw = max(fwidth(h), 0.004);
+        float w = fw * 1.6;
+        float wMsl = fw * 2.2;
+
+        vec3 col = vec3(0.0);
+        float a = 0.0;
+        float d;
+
+        d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h0));
+        if (u_on0 > 0.5 && d > a) { a = d; col = u_c0.rgb; }
+        d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h1));
+        if (u_on1 > 0.5 && d > a) { a = d; col = u_c1.rgb; }
+        d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h2));
+        if (u_on2 > 0.5 && d > a) { a = d; col = u_c2.rgb; }
+        d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h3));
+        if (u_on3 > 0.5 && d > a) { a = d; col = u_c3.rgb; }
+        d = 1.0 - smoothstep(wMsl * 0.4, wMsl, abs(h - u_h4));
+        if (u_on4 > 0.5 && d > a) { a = d; col = u_c4.rgb; }
+        d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h5));
+        if (u_on5 > 0.5 && d > a) { a = d; col = u_c5.rgb; }
+        d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h6));
+        if (u_on6 > 0.5 && d > a) { a = d; col = u_c6.rgb; }
+        d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h7));
+        if (u_on7 > 0.5 && d > a) { a = d; col = u_c7.rgb; }
+        d = 1.0 - smoothstep(w * 0.4, w, abs(h - u_h8));
+        if (u_on8 > 0.5 && d > a) { a = d; col = u_c8.rgb; }
+
+        material.diffuse = col;
+        material.alpha = a;
+        return material;
+      }
+    `,
+  },
+});
+
 function renderKonturKomponenPasut() {
   if (viewer.isDestroyed()) return;
-  datumPolylines.removeAll();
 
-  const aktifKeys = $$('.datum-chk:checked').map((el) => el.dataset.key);
-  if (aktifKeys.length === 0) {
-    if (demGridCache) datumContourStatus.textContent = 'Centang komponen pasut untuk menampilkan garis batas di DEMNAS.';
+  const aktifSet = new Set($$('.datum-chk:checked').map((el) => el.dataset.key));
+  if (aktifSet.size === 0) {
+    viewer.scene.globe.material = undefined;
+    datumContourStatus.textContent = 'Centang komponen pasut untuk menampilkan garis batas di DEMNAS.';
     viewer.scene.requestRender();
     return;
   }
-  if (!demGridCache) {
-    datumContourStatus.textContent = 'Menunggu grid DEMNAS selesai dimuat…';
-    return;
-  }
 
-  let totalSegmen = 0;
-  for (const key of aktifKeys) {
-    const def = TIDAL_DATUM_LEVELS.find((d) => d.key === key);
-    if (!def) continue;
-    const ellM = tinggiAirElipsoidM(datumValuesRelM[key]);
-    const segmen = ekstrakSegmenKontur(demGridCache, ellM);
-    totalSegmen += segmen.length;
-    const color = Color.fromCssColorString(def.color);
+  const u = DATUM_MATERIAL.uniforms;
+  TIDAL_DATUM_LEVELS.forEach((d, i) => {
+    u[`u_h${i}`] = tinggiAirElipsoidM(datumValuesRelM[d.key]);
+    u[`u_on${i}`] = aktifSet.has(d.key) ? 1.0 : 0.0;
+    u[`u_c${i}`] = Color.fromCssColorString(d.color);
+  });
 
-    for (const [[lonA, latA], [lonB, latB]] of segmen) {
-      datumPolylines.add({
-        positions: Cartesian3.fromDegreesArrayHeights([lonA, latA, ellM + 0.15, lonB, latB, ellM + 0.15]),
-        width: 2.5,
-        material: Material.fromType('Color', { color }),
-      });
-    }
-  }
-
+  viewer.scene.globe.material = DATUM_MATERIAL;
   datumContourStatus.textContent =
-    `${aktifKeys.length} komponen datum aktif (${totalSegmen} segmen isoline di DEMNAS).`;
+    `${aktifSet.size} komponen datum T_TIDE aktif (presisi per-piksel terrain).`;
   viewer.scene.requestRender();
 }
 
@@ -2119,10 +2164,6 @@ function tampilkanHasilAdmiralty(hasil) {
     datumBox.innerHTML = barisDatum.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   }
 
-  Object.assign(datumValuesRelM, hasil.datum);
-  perbaruiLabelNilaiDatum();
-  renderKonturKomponenPasut();
-
   const box = $('#admiraltyResult');
   if (box) {
     isi('#admiraltyStatus', `Selesai (${hasil.validHours}/696 jam valid) · MSL lokal (S0) = ${fmt(hasil.s0)} m`);
@@ -2163,8 +2204,34 @@ const pilStatus = $$('.sadeng-pil span');
 const teksStatusPasut = $('#sadeng-status-teks');
 
 function setAmbangPasut(komponen) {
-  const [m2, s2, k1, o1] = ['M2', 'S2', 'K1', 'O1'].map((nama) => komponen.find((k) => k.nama === nama)?.amplitudoM);
-  if (![m2, s2, k1, o1].every(Number.isFinite)) return;
+  const amp = (nama) => komponen.find((k) => k.nama === nama)?.amplitudoM ?? 0;
+  const m2 = amp('M2');
+  const s2 = amp('S2');
+  const k1 = amp('K1');
+  const o1 = amp('O1');
+  const n2 = amp('N2');
+  const p1 = amp('P1');
+  if (![m2, s2, k1, o1].every((v) => v > 0)) return;
+
+  const dua = (v) => Number(v.toFixed(2));
+  const mhws = dua(m2 + s2);
+  const mhwl = dua(m2 + s2 + 0.5 * (k1 + o1));
+  const hhwl = dua(m2 + s2 + k1 + o1);
+  const hat = dua(m2 + s2 + n2 + k1 + o1 + p1);
+
+  Object.assign(datumValuesRelM, {
+    HAT: hat,
+    HHWL: hhwl,
+    MHWL: mhwl,
+    MHWS: mhws,
+    MSL: 0.00,
+    MLWS: -mhws,
+    MLWL: -mhwl,
+    LLWL: -hhwl,
+    CD: -hat,
+  });
+  perbaruiLabelNilaiDatum();
+  renderKonturKomponenPasut();
 
   ambangPasut = { tinggi: m2 + s2, ekstrem: m2 + s2 + k1 + o1 };
   isi('#sadeng-status-ambang',
