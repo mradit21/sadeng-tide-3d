@@ -169,6 +169,7 @@ rootApp.innerHTML = `
       <em id="sadeng-perf-status">MEMUAT</em>
     </div>
     <button type="button" class="hud-btn-mobile" data-panel="kanan" aria-pressed="true">📊 Panel Kanan</button>
+    <button type="button" class="hud-btn-mobile" id="themeToggle" aria-label="Ganti tema">☀️ Light</button>
   </div>
 
   <div class="sadeng-hud-bawah" id="sadeng-cam-pill">
@@ -439,33 +440,43 @@ rootApp.innerHTML = `
             <li><a href="https://www.psmsl.org/" target="_blank" rel="noopener">PSMSL</a></li>
             <li><a href="https://cesium.com/platform/cesiumjs/" target="_blank" rel="noopener">CesiumJS</a></li>
           </ul>
-        </div>
+         </div>
       </details>
     </section>
 
-    <section class="card card-accent-purple" id="kontak-darurat-card">
-      <div class="sub-label">KONTAK DARURAT BENCANA</div>
-      <dl class="kv-table">
-        <dt>Darurat nasional</dt><dd class="emg-num">112</dd>
-        <dt>BASARNAS (SAR)</dt><dd class="emg-num">115</dd>
-        <dt>BNPB (call center)</dt><dd class="emg-num">117</dd>
-        <dt>Polisi</dt><dd class="emg-num">110</dd>
-        <dt>Ambulans / medis</dt><dd class="emg-num">118 / 119</dd>
-      </dl>
-      <ul class="source-links" style="margin-top:8px;">
-        <li><a href="https://bpbd.jogjaprov.go.id/" target="_blank" rel="noopener">BPBD DIY</a></li>
-        <li><a href="https://www.bmkg.go.id/" target="_blank" rel="noopener">BMKG — info cuaca & tsunami</a></li>
-        <li><a href="https://www.bnpb.go.id/" target="_blank" rel="noopener">BNPB</a></li>
-        <li><a href="https://www.basarnas.go.id/" target="_blank" rel="noopener">BASARNAS</a></li>
-      </ul>
-      <p class="hint-text" style="margin-top:6px;">
-        Dihimpun dari sumber publik; verifikasi nomor sebelum dipakai.
-      </p>
-    </section>
-  </aside>
 
   <!-- ================= PANEL KANAN ================= -->
   <aside class="sadeng-panel-kanan" aria-label="Panel Prediksi dan Meteorologi Sadeng">
+     <section class="card card-accent-orange">
+      <div class="sub-label">PARAMETER METEOROLOGI</div>
+
+      <div class="metric-box">
+        <span class="metric-title">Cuaca saat ini</span>
+        <div class="metric-val"><strong id="sadeng-suhu">—</strong><small>°C</small></div>
+        <div class="metric-sub" id="sadeng-cuaca">MEMUAT CUACA…</div>
+      </div>
+
+      <div class="metric-box">
+        <span class="metric-title">Curah hujan</span>
+        <div class="metric-val"><strong id="sadeng-hujan">—</strong><small>mm</small></div>
+        <div class="metric-sub" id="sadeng-hujan-sub">—</div>
+      </div>
+
+      <div class="metric-box">
+        <span class="metric-title">Kecepatan & arah angin</span>
+        <div class="metric-val"><strong id="sadeng-angin">—</strong><small>km/j</small></div>
+        <div class="metric-sub" id="sadeng-angin-detail">—</div>
+      </div>
+
+      <dl class="kv-table" style="margin-top:8px;">
+        <dt>Kelembapan</dt><dd id="sadeng-lembap">—</dd>
+        <dt>Tekanan (MSL)</dt><dd id="sadeng-tekanan">—</dd>
+        <dt>Barometric surge</dt><dd id="sadeng-surge">—</dd>
+        <dt>Tinggi gelombang</dt><dd id="sadeng-gelombang">—</dd>
+      </dl>
+      <p class="hint-text" id="sadeng-gelombang-detail" style="margin-top:4px;">Open-Meteo · estimasi model cuaca dan gelombang</p>
+    </section>
+
     <section class="card card-accent-pink" id="panel-prediksi-card">
       <div class="sub-label">TIMELINE & PREDIKSI PASUT SADENG</div>
 
@@ -509,7 +520,8 @@ rootApp.innerHTML = `
         </div>
       </form>
 
-      <div class="plot-box" style="margin-top:10px;">
+      <div class="plot-box plot-zoomable" style="margin-top:10px;">
+        <button type="button" class="btn-zoom-chart" data-zoom-target="#grafik-prediksi-svg" title="Perbesar grafik">⤢ Perbesar</button>
         <svg id="grafik-prediksi-svg" viewBox="0 0 340 205" width="100%" role="img" aria-label="Grafik prediksi elevasi relatif Sadeng">
           <rect x="34" y="26" width="234" height="150" fill="rgba(15,23,42,0.55)" stroke="#334155" stroke-width="1"/>
           <g class="grid-lines"></g>
@@ -570,36 +582,6 @@ rootApp.innerHTML = `
       </dl>
     </section>
 
-    <section class="card card-accent-orange">
-      <div class="sub-label">PARAMETER METEOROLOGI</div>
-
-      <div class="metric-box">
-        <span class="metric-title">Cuaca saat ini</span>
-        <div class="metric-val"><strong id="sadeng-suhu">—</strong><small>°C</small></div>
-        <div class="metric-sub" id="sadeng-cuaca">MEMUAT CUACA…</div>
-      </div>
-
-      <div class="metric-box">
-        <span class="metric-title">Curah hujan</span>
-        <div class="metric-val"><strong id="sadeng-hujan">—</strong><small>mm</small></div>
-        <div class="metric-sub" id="sadeng-hujan-sub">—</div>
-      </div>
-
-      <div class="metric-box">
-        <span class="metric-title">Kecepatan & arah angin</span>
-        <div class="metric-val"><strong id="sadeng-angin">—</strong><small>km/j</small></div>
-        <div class="metric-sub" id="sadeng-angin-detail">—</div>
-      </div>
-
-      <dl class="kv-table" style="margin-top:8px;">
-        <dt>Kelembapan</dt><dd id="sadeng-lembap">—</dd>
-        <dt>Tekanan (MSL)</dt><dd id="sadeng-tekanan">—</dd>
-        <dt>Barometric surge</dt><dd id="sadeng-surge">—</dd>
-        <dt>Tinggi gelombang</dt><dd id="sadeng-gelombang">—</dd>
-      </dl>
-      <p class="hint-text" id="sadeng-gelombang-detail" style="margin-top:4px;">Open-Meteo · estimasi model cuaca dan gelombang</p>
-    </section>
-
     <section class="card card-accent-pink">
       <div class="sub-label">PASANG SURUT HARIAN</div>
       <p class="hint-text" id="sadeng-tanggal-pasut" style="margin-top:0;">Memuat prediksi…</p>
@@ -628,6 +610,58 @@ rootApp.innerHTML = `
       </div>
     </section>
 
+<section class="card card-accent-cyan" id="ekstrem-harian-card">
+      <div class="sub-label">EKSTREM PASANG & SURUT</div>
+      <div class="ekstrem-kpi-grid">
+        <div class="ekstrem-kpi">
+          <small>STASIUN</small>
+          <strong>SADG</strong>
+        </div>
+        <div class="ekstrem-kpi">
+          <small>INTERVAL</small>
+          <strong id="ekstrem-interval">10 menit</strong>
+        </div>
+        <div class="ekstrem-kpi">
+          <small>PASANG TERTINGGI</small>
+          <strong class="ekstrem-tinggi" id="ekstrem-max-val">—</strong>
+          <span id="ekstrem-max-time">—</span>
+        </div>
+        <div class="ekstrem-kpi">
+          <small>SURUT TERENDAH</small>
+          <strong class="ekstrem-rendah" id="ekstrem-min-val">—</strong>
+          <span id="ekstrem-min-time">—</span>
+        </div>
+      </div>
+
+      <p class="hint-text" id="ekstrem-jumlah" style="margin:8px 0;">Menunggu data timeline…</p>
+
+      <div class="ekstrem-table-block">
+        <div class="ekstrem-table-head">
+          <strong>↑ Puncak Pasang</strong>
+          <button type="button" class="btn-unduh-csv" id="unduh-pasang-btn" disabled>⤓ Pasang</button>
+        </div>
+        <table class="mini-table ekstrem-table">
+          <thead>
+            <tr><th>Waktu (WIB)</th><th>Tinggi (m)</th></tr>
+          </thead>
+          <tbody id="tabel-pasang-body"></tbody>
+        </table>
+      </div>
+
+      <div class="ekstrem-table-block" style="margin-top:10px;">
+        <div class="ekstrem-table-head">
+          <strong>↓ Lembah Surut</strong>
+          <button type="button" class="btn-unduh-csv" id="unduh-surut-btn" disabled>⤓ Surut</button>
+        </div>
+        <table class="mini-table ekstrem-table">
+          <thead>
+            <tr><th>Waktu (WIB)</th><th>Tinggi (m)</th></tr>
+          </thead>
+          <tbody id="tabel-surut-body"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="card card-accent-purple">
       <div class="sub-label">HIDROGRAFI · PREDIKSI</div>
       <dl class="kv-table">
@@ -650,6 +684,24 @@ rootApp.innerHTML = `
       <p class="hint-text" style="margin-top:8px;">
         Ekstrem dari prediksi harmonik <span id="sadeng-hidro-periode"></span> (sampel 10 menit). Acuan elipsoid: <span id="sadeng-hidro-acuan"></span>.
       </p>
+    </section>
+
+    <section class="card card-accent-purple" id="kontak-darurat-card">
+      <div class="sub-label">KONTAK DARURAT BENCANA</div>
+      <dl class="kv-table">
+        <dt>Darurat nasional</dt><dd class="emg-num">112</dd>
+        <dt>BASARNAS (SAR)</dt><dd class="emg-num">115</dd>
+        <dt>BNPB (call center)</dt><dd class="emg-num">117</dd>
+        <dt>Polisi</dt><dd class="emg-num">110</dd>
+        <dt>Ambulans / medis</dt><dd class="emg-num">118 / 119</dd>
+      </dl>
+      <ul class="source-links" style="margin-top:8px;">
+        <li><a href="https://bpbd.jogjaprov.go.id/" target="_blank" rel="noopener">BPBD DIY</a></li>
+        <li><a href="https://www.bmkg.go.id/" target="_blank" rel="noopener">BMKG — info cuaca & tsunami</a></li>
+        <li><a href="https://www.bnpb.go.id/" target="_blank" rel="noopener">BNPB</a></li>
+        <li><a href="https://www.basarnas.go.id/" target="_blank" rel="noopener">BASARNAS</a></li>
+      </ul>
+      <p class="hint-text" style="margin-top:6px;">Dihimpun dari sumber publik; verifikasi nomor sebelum dipakai.</p>
     </section>
   </aside>
 
@@ -2594,6 +2646,117 @@ async function pasangPrediksiSadeng() {
       viewer.scene.requestRender();
     }
 
+    // ---- Deteksi SEMUA puncak pasang & lembah surut dalam rentang aktif ----
+    let daftarPasangAktif = [];
+    let daftarSurutAktif = [];
+
+    function cariTitikEkstremLokal(mulai, batas) {
+      const idxAwal = Math.max(0, indeksPada(mulai) - 1);
+      const idxAkhir = Math.min(dataAktif.length - 1, indeksPada(batas) + 1);
+      const puncak = [];
+      const lembah = [];
+      const jarakMinMs = 3 * 60 * 60 * 1000; // minimal jeda 3 jam antar puncak/lembah
+
+      const tambahJikaJauh = (list, titikBaru, isMax) => {
+        if (list.length === 0) {
+          list.push(titikBaru);
+          return;
+        }
+        const terakhir = list[list.length - 1];
+        if (titikBaru.waktuMs - terakhir.waktuMs < jarakMinMs) {
+          if ((isMax && titikBaru.elevasiM > terakhir.elevasiM)
+            || (!isMax && titikBaru.elevasiM < terakhir.elevasiM)) {
+            list[list.length - 1] = titikBaru;
+          }
+        } else {
+          list.push(titikBaru);
+        }
+      };
+
+      for (let i = idxAwal + 1; i < idxAkhir; i += 1) {
+        const prev = dataAktif[i - 1];
+        const curr = dataAktif[i];
+        const next = dataAktif[i + 1];
+        if (curr.waktuMs < mulai || curr.waktuMs > batas) continue;
+        if (!Number.isFinite(prev.elevasiM) || !Number.isFinite(curr.elevasiM) || !Number.isFinite(next.elevasiM)) continue;
+
+        if (curr.elevasiM >= prev.elevasiM && curr.elevasiM > next.elevasiM) {
+          tambahJikaJauh(puncak, curr, true);
+        } else if (curr.elevasiM <= prev.elevasiM && curr.elevasiM < next.elevasiM) {
+          tambahJikaJauh(lembah, curr, false);
+        }
+      }
+      return { puncak, lembah };
+    }
+
+    function perbaruiTabelEkstrem(mulai, batas) {
+      const maxValEl = $('#ekstrem-max-val');
+      if (!maxValEl) return;
+
+      const { puncak, lembah } = cariTitikEkstremLokal(mulai, batas);
+      daftarPasangAktif = puncak;
+      daftarSurutAktif = lembah;
+
+      isi('#ekstrem-interval', sumberAktif === '2014' ? '1 jam' : '10 menit');
+
+      const sampelRentang = dataAktif.filter((d) => d.waktuMs >= mulai && d.waktuMs <= batas && Number.isFinite(d.elevasiM));
+      if (sampelRentang.length > 0) {
+        const { tinggi, rendah } = ekstrem(sampelRentang);
+        isi('#ekstrem-max-val', `${tinggi.elevasiM.toFixed(3)} m`);
+        isi('#ekstrem-max-time', waktuLengkapWIB(tinggi.waktuMs));
+        isi('#ekstrem-min-val', `${rendah.elevasiM.toFixed(3)} m`);
+        isi('#ekstrem-min-time', waktuLengkapWIB(rendah.waktuMs));
+      }
+
+      isi('#ekstrem-jumlah',
+        `Terdeteksi ${puncak.length}× pasang dan ${lembah.length}× surut pada rentang aktif.`);
+
+      const renderBaris = (tbodySel, list, cls) => {
+        const tbody = $(tbodySel);
+        if (!tbody) return;
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="2" style="text-align:center;opacity:0.7;">Tidak ada titik ekstrem lokal</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map((d) => `
+          <tr>
+            <td>${waktuLengkapWIB(d.waktuMs)}</td>
+            <td class="${cls}">${d.elevasiM.toFixed(3)}</td>
+          </tr>
+        `).join('');
+      };
+
+      renderBaris('#tabel-pasang-body', puncak, 'ekstrem-tinggi');
+      renderBaris('#tabel-surut-body', lembah, 'ekstrem-rendah');
+
+      const btnP = $('#unduh-pasang-btn');
+      const btnS = $('#unduh-surut-btn');
+      if (btnP) btnP.disabled = puncak.length === 0;
+      if (btnS) btnS.disabled = lembah.length === 0;
+    }
+
+    function unduhCsvEkstrem(namaFile, list, label) {
+      if (!list.length) return;
+      const baris = [
+        'Waktu_WIB,Ketinggian_m,Jenis,Sumber',
+        ...list.map((d) => `"${waktuLengkapWIB(d.waktuMs)}",${d.elevasiM.toFixed(3)},${label},${sumberAktif}`),
+      ];
+      const blob = new Blob([baris.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = namaFile;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    $('#unduh-pasang-btn')?.addEventListener('click', () => {
+      unduhCsvEkstrem(`pasang_sadeng_${sumberAktif}.csv`, daftarPasangAktif, 'PASANG');
+    });
+    $('#unduh-surut-btn')?.addEventListener('click', () => {
+      unduhCsvEkstrem(`surut_sadeng_${sumberAktif}.csv`, daftarSurutAktif, 'SURUT');
+    });
+
     function gambarJendela(mulai, batas) {
       if (!Number.isFinite(mulai) || !Number.isFinite(batas)) {
       info.textContent = 'Tanggal tidak valid.';
@@ -2745,6 +2908,7 @@ async function pasangPrediksiSadeng() {
       info.textContent = `${formatWaktu.format(mulai)} → ${formatWaktu.format(batas)} WIB`;
       slider.max = (batas - mulai) / menit;
       slider.disabled = false;
+      perbaruiTabelEkstrem(mulai, batas);
       tampilkanWaktu(mulai);
       return true;
     }
@@ -2871,13 +3035,19 @@ async function pasangPrediksiSadeng() {
     grafikPrediksi.style.touchAction = 'none';
     grafikPrediksi.style.cursor = 'crosshair';
 
-    const pilihDariGrafik = (event) => {
+    const scrubKeFraksi = (fraksi) => {
       if (!Number.isFinite(awalGrafik)) return;
       jeda();
+      const f = Math.min(1, Math.max(0, fraksi));
+      tampilkanWaktu(Math.round((awalGrafik + f * (akhirGrafik - awalGrafik)) / menit) * menit);
+    };
+
+    window.__sadengScrubFraksi = scrubKeFraksi;
+
+    const pilihDariGrafik = (event) => {
       const kotak = grafikPrediksi.getBoundingClientRect();
       const x = (event.clientX - kotak.left) * (340 / kotak.width);
-      const fraksi = Math.min(1, Math.max(0, (x - PLOT_L) / PLOT_W));
-      tampilkanWaktu(Math.round((awalGrafik + fraksi * (akhirGrafik - awalGrafik)) / menit) * menit);
+      scrubKeFraksi((x - PLOT_L) / PLOT_W);
     };
 
     grafikPrediksi.addEventListener('pointerdown', (event) => {
@@ -3044,6 +3214,29 @@ function tampilkanPanel(nama, tampil) {
   tombolPanel[nama].setAttribute('aria-pressed', String(tampil));
 }
 
+// ======================================================
+// TOGGLE DARK / LIGHT MODE
+// ======================================================
+const themeToggle = $('#themeToggle');
+
+function terapkanTema(mode) {
+  const isLight = mode === 'light';
+  document.body.classList.toggle('light-mode', isLight);
+  if (themeToggle) {
+    themeToggle.textContent = isLight ? '🌙 Dark' : '☀️ Light';
+    themeToggle.setAttribute('aria-pressed', String(isLight));
+  }
+  localStorage.setItem('sadeng-theme', isLight ? 'light' : 'dark');
+}
+
+const temaTersimpan = localStorage.getItem('sadeng-theme') || 'dark';
+terapkanTema(temaTersimpan);
+
+themeToggle?.addEventListener('click', () => {
+  const isLight = document.body.classList.contains('light-mode');
+  terapkanTema(isLight ? 'dark' : 'light');
+});
+
 function aturPanelAwal() {
   tampilkanPanel('kiri', !layarMobile.matches);
   tampilkanPanel('kanan', !layarMobile.matches);
@@ -3058,4 +3251,109 @@ Object.entries(tombolPanel).forEach(([nama, tombol]) => {
     if (tampil && layarMobile.matches) tampilkanPanel(nama === 'kiri' ? 'kanan' : 'kiri', false);
     tampilkanPanel(nama, tampil);
   });
+});
+
+// ======================================================
+// MODAL PERBESAR GRAFIK (RESPONSIF + BISA DIGESER)
+// ======================================================
+const chartModal = document.createElement('div');
+chartModal.id = 'chart-zoom-modal';
+chartModal.className = 'chart-zoom-modal';
+chartModal.hidden = true;
+chartModal.innerHTML = `
+  <div class="chart-zoom-dialog" role="dialog" aria-modal="true" aria-label="Grafik diperbesar">
+    <div class="chart-zoom-header">
+      <strong id="chart-zoom-title">Grafik Elevasi Pasut</strong>
+      <button type="button" class="chart-zoom-close" aria-label="Tutup grafik">✕</button>
+    </div>
+    <div class="chart-zoom-body"></div>
+    <p class="hint-text chart-zoom-readout" id="chart-zoom-readout"></p>
+  </div>
+`;
+document.body.appendChild(chartModal);
+
+const zoomBody = $('.chart-zoom-body', chartModal);
+const zoomTitle = $('#chart-zoom-title', chartModal);
+const zoomReadout = $('#chart-zoom-readout', chartModal);
+
+function tutupModalGrafik() {
+  chartModal.hidden = true;
+  zoomBody.innerHTML = '';
+  if (zoomReadout) zoomReadout.textContent = '';
+}
+
+function salinPenandaKeClone(srcSvg, cloneSvg) {
+  const daftar = [
+    ['.penanda', ['x1', 'x2', 'visibility']],
+    ['.penanda-segitiga', ['transform', 'visibility']],
+    ['.penanda-badge', ['x', 'visibility']],
+    ['.penanda-jam', ['x', 'visibility']],
+    ['.titik', ['cx', 'cy', 'visibility']],
+  ];
+  for (const [sel, attrs] of daftar) {
+    const a = srcSvg.querySelector(sel);
+    const b = cloneSvg.querySelector(sel);
+    if (!a || !b) continue;
+    for (const attr of attrs) {
+      const v = a.getAttribute(attr);
+      if (v !== null) b.setAttribute(attr, v);
+    }
+    if (sel === '.penanda-jam') b.textContent = a.textContent;
+  }
+  const statusEl = $('#panel-prediksi-card .status');
+  if (zoomReadout && statusEl) zoomReadout.textContent = statusEl.textContent;
+}
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.btn-zoom-chart');
+  if (!btn) return;
+  e.stopPropagation();
+  const selector = btn.dataset.zoomTarget;
+  const srcSvg = selector ? $(selector) : null;
+  if (!srcSvg) return;
+
+  const clone = srcSvg.cloneNode(true);
+  clone.removeAttribute('id');
+  clone.classList.add('chart-zoom-svg');
+  zoomBody.innerHTML = '';
+  zoomBody.appendChild(clone);
+
+  const isPrediksi = selector === '#grafik-prediksi-svg';
+  zoomTitle.textContent = isPrediksi
+    ? 'Grafik Elevasi Pasang Surut (geser garis untuk memilih waktu)'
+    : 'Pasang Surut Harian';
+
+  if (isPrediksi) {
+    clone.style.touchAction = 'none';
+    clone.style.cursor = 'crosshair';
+    salinPenandaKeClone(srcSvg, clone);
+
+    const geserDiZoom = (event) => {
+      if (typeof window.__sadengScrubFraksi !== 'function') return;
+      const kotak = clone.getBoundingClientRect();
+      const x = (event.clientX - kotak.left) * (340 / kotak.width);
+      window.__sadengScrubFraksi((x - 34) / 234);
+      salinPenandaKeClone(srcSvg, clone);
+    };
+
+    clone.addEventListener('pointerdown', (event) => {
+      clone.setPointerCapture(event.pointerId);
+      geserDiZoom(event);
+    });
+    clone.addEventListener('pointermove', (event) => {
+      if (clone.hasPointerCapture(event.pointerId)) geserDiZoom(event);
+    });
+  } else if (zoomReadout) {
+    zoomReadout.textContent = $('#sadeng-tanggal-pasut')?.textContent || '';
+  }
+
+  chartModal.hidden = false;
+});
+
+$('.chart-zoom-close', chartModal).addEventListener('click', tutupModalGrafik);
+chartModal.addEventListener('click', (e) => {
+  if (e.target === chartModal) tutupModalGrafik();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !chartModal.hidden) tutupModalGrafik();
 });

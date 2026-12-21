@@ -1310,3 +1310,430 @@ button:disabled {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* ======================================================
+   LIGHT MODE
+   ====================================================== */
+body.light-mode {
+  --bg-card: rgba(255, 255, 255, 0.94);
+  --bg-nested: rgba(241, 245, 249, 0.95);
+  --bg-plot: rgba(248, 250, 252, 0.96);
+  --border-subtle: rgba(15, 23, 42, 0.14);
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --cyan: #0284c7;
+  --purple: #7c3aed;
+  --pink: #db2777;
+  --green: #059669;
+  --orange: #ea580c;
+  --gold: #d97706;
+  background: #e2e8f0;
+  color: var(--text-main);
+}
+
+body.light-mode .card {
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+body.light-mode .sadeng-hud-pill,
+body.light-mode .sadeng-hud-bawah,
+body.light-mode .hud-btn-mobile {
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.18);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+}
+
+/* Semua teks putih hardcoded → gelap */
+body.light-mode .sadeng-hud-pill strong,
+body.light-mode .sadeng-hud-bawah strong,
+body.light-mode .brand-title h1,
+body.light-mode .brand-clock strong,
+body.light-mode .kv-table dd,
+body.light-mode .nested-box > summary,
+body.light-mode .chk-label,
+body.light-mode .timeline-readout,
+body.light-mode .metric-val strong,
+body.light-mode .metric-sub,
+body.light-mode .ext-box strong,
+body.light-mode .team-list li,
+body.light-mode .advisor-name,
+body.light-mode .mini-table td:first-child,
+body.light-mode .datum-val,
+body.light-mode .survey-modal-header h2,
+body.light-mode .survey-close-btn:hover {
+  color: #0f172a;
+}
+
+body.light-mode .bullet-status,
+body.light-mode .info-text p,
+body.light-mode .info-bullets,
+body.light-mode .survey-desc {
+  color: #334155;
+}
+
+/* Input, select, dan tombol sekunder */
+body.light-mode input,
+body.light-mode select,
+body.light-mode .dark-select {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+body.light-mode .btn-subtle,
+body.light-mode .btn-ghost,
+body.light-mode .btn-mode {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.18);
+}
+
+body.light-mode .btn-subtle:hover:not(:disabled) {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Tab & status badge */
+body.light-mode .sumber-tab {
+  color: #475569;
+}
+
+body.light-mode .sumber-tab.aktif,
+body.light-mode .btn-grad,
+body.light-mode .btn-teal {
+  color: #ffffff;
+}
+
+body.light-mode .sadeng-status-prs[data-lv="0"] {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+body.light-mode .sadeng-pil span {
+  color: #475569;
+}
+
+body.light-mode .sadeng-pil span.aktif {
+  color: #ffffff;
+}
+
+/* ======================================================
+   FIX LIGHT MODE: TAB, GRAFIK SVG, & PIL STATUS
+   ====================================================== */
+body.light-mode .sumber-tabs {
+  background: #e2e8f0;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+body.light-mode .sumber-tab {
+  color: #334155;
+}
+
+body.light-mode .sumber-tab.aktif {
+  color: #ffffff;
+}
+
+/* Area plot grafik prediksi */
+body.light-mode #grafik-prediksi-svg > rect:first-of-type,
+body.light-mode .chart-zoom-svg > rect:first-of-type {
+  fill: #f8fafc;
+  stroke: #cbd5e1;
+}
+
+body.light-mode #grafik-prediksi-svg .garis-nol-prediksi,
+body.light-mode .chart-zoom-svg .garis-nol-prediksi {
+  stroke: #059669;
+}
+
+body.light-mode #grafik-prediksi-svg .label-nol-kanan,
+body.light-mode .chart-zoom-svg .label-nol-kanan {
+  fill: #059669;
+}
+
+/* Garis pengamat, segitiga & badge jam agar kontras di tema terang */
+body.light-mode #grafik-prediksi-svg .penanda,
+body.light-mode .chart-zoom-svg .penanda {
+  stroke: #0f172a;
+}
+
+body.light-mode #grafik-prediksi-svg .penanda-segitiga,
+body.light-mode #grafik-prediksi-svg .penanda-badge,
+body.light-mode .chart-zoom-svg .penanda-segitiga,
+body.light-mode .chart-zoom-svg .penanda-badge {
+  fill: #0f172a;
+}
+
+body.light-mode #grafik-prediksi-svg .penanda-jam,
+body.light-mode .chart-zoom-svg .penanda-jam {
+  fill: #ffffff;
+}
+
+body.light-mode #grafik-prediksi-svg .grid-lines line,
+body.light-mode .chart-zoom-svg .grid-lines line {
+  stroke: rgba(15, 23, 42, 0.1);
+}
+
+body.light-mode #grafik-prediksi-svg .axis-y-labels text,
+body.light-mode #grafik-prediksi-svg .axis-x-labels text,
+body.light-mode .chart-zoom-svg .axis-y-labels text,
+body.light-mode .chart-zoom-svg .axis-x-labels text {
+  fill: #475569;
+}
+
+body.light-mode .chart-legend-inline .line-swatch[style*="#ffffff"],
+body.light-mode .chart-legend-inline .line-swatch[style*="rgb(255, 255, 255)"] {
+  background: #0f172a !important;
+}
+
+/* Pil status WATER LEVEL & STATUS */
+body.light-mode .sadeng-pil span {
+  background: #e2e8f0;
+  color: #334155;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+body.light-mode .sadeng-pil span.aktif {
+  color: #ffffff;
+}
+
+/* ======================================================
+   TOMBOL & MODAL PERBESAR GRAFIK
+   ====================================================== */
+.plot-zoomable {
+  position: relative;
+}
+
+.btn-zoom-chart {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 3;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+
+.btn-zoom-chart:hover {
+  background: rgba(56, 189, 248, 0.28);
+  border-color: rgba(56, 189, 248, 0.7);
+}
+
+body.light-mode .btn-zoom-chart {
+  background: rgba(255, 255, 255, 0.9);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+.chart-zoom-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.chart-zoom-modal[hidden] {
+  display: none;
+}
+
+.chart-zoom-dialog {
+  width: min(92vw, 900px);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+body.light-mode .chart-zoom-dialog {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+.chart-zoom-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.chart-zoom-header strong {
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+.chart-zoom-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.chart-zoom-body {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chart-zoom-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+}
+
+/* ======================================================
+   RESPONSIF HANDPHONE
+   ====================================================== */
+@media (max-width: 768px) {
+  .sadeng-hud-atas {
+    top: 8px;
+    max-width: calc(100vw - 16px);
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .hud-btn-mobile {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  .sadeng-hud-pill {
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+
+  .chart-zoom-modal {
+    padding: 8px;
+  }
+
+  .chart-zoom-dialog {
+    width: 98vw;
+    padding: 12px;
+  }
+
+  .chart-zoom-svg {
+    min-width: 520px; /* bisa digeser horizontal di HP agar label tidak berdesakan */
+  }
+
+  .btn-zoom-chart {
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+}
+
+/* ======================================================
+   TABEL EKSTREM PASANG & SURUT (MULTIPLE PER HARI)
+   ====================================================== */
+.ekstrem-kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ekstrem-kpi {
+  background: var(--bg-nested);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.ekstrem-kpi small {
+  display: block;
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.ekstrem-kpi strong {
+  display: block;
+  margin-top: 2px;
+  font-family: 'Rajdhani', 'Inter', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.ekstrem-kpi span {
+  display: block;
+  font-size: 9.5px;
+  color: var(--text-muted);
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ekstrem-tinggi {
+  color: #f43f5e !important;
+  font-weight: 700;
+}
+
+.ekstrem-rendah {
+  color: #10b981 !important;
+  font-weight: 700;
+}
+
+.ekstrem-table-block {
+  background: var(--bg-nested);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.ekstrem-table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.btn-unduh-csv {
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-unduh-csv:hover:not(:disabled) {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+.ekstrem-table td:first-child {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+body.light-mode .ekstrem-tinggi {
+  color: #dc2626 !important;
+}
+
+body.light-mode .ekstrem-rendah {
+  color: #059669 !important;
+}
