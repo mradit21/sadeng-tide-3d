@@ -440,10 +440,10 @@ rootApp.innerHTML = `
             <li><a href="https://www.psmsl.org/" target="_blank" rel="noopener">PSMSL</a></li>
             <li><a href="https://cesium.com/platform/cesiumjs/" target="_blank" rel="noopener">CesiumJS</a></li>
           </ul>
-         </div>
+        </div>
       </details>
     </section>
-
+  </aside>
 
   <!-- ================= PANEL KANAN ================= -->
   <aside class="sadeng-panel-kanan" aria-label="Panel Prediksi dan Meteorologi Sadeng">
@@ -1254,9 +1254,9 @@ async function loadOrthophoto() {
 
     const orthoLayer = viewer.imageryLayers.addImageryProvider(provider);
     orthoLayer.alpha = Number(opacity.value);
-    orthoLayer.show = false;
+    orthoLayer.show = true;
 
-    toggle.checked = false;
+    toggle.checked = true;
     kunci([toggle, opacity], false);
 
     toggle.addEventListener('change', () => {
@@ -1268,7 +1268,7 @@ async function loadOrthophoto() {
       isi('#orthoVal', Number(opacity.value).toFixed(2));
     });
 
-    isi('#orthoStatus', 'Orthophoto siap (aset Cesium Ion).');
+    isi('#orthoStatus', 'Orthophoto Sadeng aktif.');
   } catch (error) {
     if (viewer.isDestroyed()) return;
     isi('#orthoStatus', 'Orthophoto gagal dimuat.');

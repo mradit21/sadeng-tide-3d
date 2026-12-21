@@ -1737,3 +1737,43 @@ body.light-mode .ekstrem-tinggi {
 body.light-mode .ekstrem-rendah {
   color: #059669 !important;
 }
+/* ======================================================
+   EFEK GLASSMORPHISM (TRANSPARAN + BLUR) DARK & LIGHT
+   ====================================================== */
+:root {
+  --bg-card: rgba(11, 18, 34, 0.58);
+  --bg-nested: rgba(20, 30, 52, 0.42);
+  --bg-plot: rgba(7, 12, 24, 0.55);
+  --border-subtle: rgba(148, 163, 184, 0.24);
+}
+
+.card,
+.sadeng-hud-pill,
+.sadeng-hud-bawah,
+.hud-btn-mobile {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.sadeng-hud-pill,
+.sadeng-hud-bawah {
+  background: rgba(10, 16, 30, 0.56);
+}
+
+body.light-mode {
+  --bg-card: rgba(255, 255, 255, 0.62);
+  --bg-nested: rgba(241, 245, 249, 0.52);
+  --bg-plot: rgba(248, 250, 252, 0.62);
+  --border-subtle: rgba(15, 23, 42, 0.16);
+}
+
+body.light-mode .sadeng-hud-pill,
+body.light-mode .sadeng-hud-bawah,
+body.light-mode .hud-btn-mobile {
+  background: rgba(255, 255, 255, 0.62);
+}
+
+body.light-mode #grafik-prediksi-svg > rect:first-of-type,
+body.light-mode .chart-zoom-svg > rect:first-of-type {
+  fill: rgba(248, 250, 252, 0.72);
+}
