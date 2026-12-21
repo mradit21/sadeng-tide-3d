@@ -1777,3 +1777,20 @@ body.light-mode #grafik-prediksi-svg > rect:first-of-type,
 body.light-mode .chart-zoom-svg > rect:first-of-type {
   fill: rgba(248, 250, 252, 0.72);
 }
+
+/* Mode ringan: matikan blur (diatur MODE_RINGAN di main.js) */
+body.mode-ringan * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.badge-arsip {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: #fbbf24;
+  color: #111;
+  font-size: 9.5px;
+  font-weight: 700;
+}

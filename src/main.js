@@ -59,11 +59,26 @@ const fmt = (v, d = 3) => (Number.isFinite(v)
   : '—');
 const satuan = (v, d, u) => (Number.isFinite(v) ? `${fmt(v, d)} ${u}` : '—');
 
-async function ambilJson(url) {
-  const respons = await fetch(url);
-  if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
-  return respons.json();
+// GeoJSON statis cukup diunduh & di-parse sekali (data cuaca tetap selalu baru)
+const cacheGeoJson = new Map();
+function ambilJson(url) {
+  const statis = String(url).endsWith('.geojson');
+  if (statis && cacheGeoJson.has(url)) return cacheGeoJson.get(url);
+  const janji = fetch(url).then((respons) => {
+    if (!respons.ok) throw new Error(`HTTP ${respons.status}`);
+    return respons.json();
+  });
+  if (statis) {
+    cacheGeoJson.set(url, janji);
+    janji.catch(() => cacheGeoJson.delete(url));
+  }
+  return janji;
 }
+
+// Tunda kerja berat sampai browser senggang agar tampilan awal cepat responsif
+const saatSenggang = (tugas) => (window.requestIdleCallback
+  ? window.requestIdleCallback(tugas, { timeout: 2000 })
+  : setTimeout(tugas, 300));
 
 function tampilkanErrorLayar(judul, pesan) {
   const box = document.createElement('div');
@@ -486,7 +501,7 @@ rootApp.innerHTML = `
 
       <div class="sumber-tabs" role="tablist" aria-label="Pilih sumber data timeline">
         <button type="button" class="sumber-tab aktif" data-sumber="prediksi" role="tab" aria-selected="true">Prediksi Sekarang</button>
-        <button type="button" class="sumber-tab" data-sumber="2014" role="tab" aria-selected="false">Input 2014</button>
+        <button type="button" class="sumber-tab" data-sumber="2014" role="tab" aria-selected="false">Input 2014 <span class="badge-arsip">Data Arsip</span></button>
       </div>
 
       <div class="timeline-readout" id="prediksi-waktu-besar">--</div>
@@ -542,7 +557,11 @@ rootApp.innerHTML = `
           <rect class="penanda-badge" x="0" y="3" width="38" height="16" rx="3" fill="#ffffff" visibility="hidden"/>
           <text class="penanda-jam" x="0" y="14" text-anchor="middle" fill="#0f172a" font-size="9.5" font-weight="700" visibility="hidden">00:00</text>
           <circle class="titik" r="5" fill="#ff4d6d" stroke="#ffffff" stroke-width="2" visibility="hidden"/>
-        </svg>
+          <g class="cap-arsip" style="display:none">
+            <rect x="38" y="30" width="92" height="14" rx="3" fill="#fbbf24"/>
+            <text x="84" y="40" text-anchor="middle" fill="#111" font-size="8.5" font-weight="700">DATA ARSIP 2014</text>
+          </g>
+          </svg>
       </div>
 
       <div class="chart-legend-inline">
@@ -773,6 +792,10 @@ setInterval(perbaruiJamHeader, 1000);
 // ======================================================
 // 3. VIEWER CESIUM
 // ======================================================
+// true = lebih lancar; false = tampilan kualitas penuh
+const MODE_RINGAN = false;
+document.body.classList.toggle('mode-ringan', MODE_RINGAN);
+
 const viewer = new Viewer('cesiumContainer', {
   baseLayer: new ImageryLayer(new OpenStreetMapImageryProvider({ url: OSM_URL })),
   baseLayerPicker: false,
@@ -784,6 +807,7 @@ const viewer = new Viewer('cesiumContainer', {
   homeButton: false,
   infoBox: false,
   selectionIndicator: false,
+  msaaSamples: MODE_RINGAN ? 1 : 4,
 });
 
 // ---- HUD atas (FPS) & bawah (kamera) ----
@@ -798,6 +822,8 @@ const hud = {
 };
 let frameCount = 0;
 let lastFpsTime = performance.now();
+
+if (MODE_RINGAN) viewer.resolutionScale = 0.75; // naikkan ke 1 jika terlalu buram
 
 viewer.scene.postRender.addEventListener(() => {
   frameCount += 1;
@@ -868,7 +894,7 @@ basemapRadios.forEach((radio) => {
 viewer.entities.add({
   name: 'Lokasi Stasiun Pasut Sadeng',
   position: Cartesian3.fromDegrees(longitude, latitude),
-  point: { pixelSize: 12, color: Color.YELLOW, outlineColor: Color.BLACK, outlineWidth: 2 },
+  point: { pixelSize: 7, color: Color.fromCssColorString('#38bdf8'), outlineColor: Color.WHITE, outlineWidth: 1.5 },
 });
 viewer.scene.globe.depthTestAgainstTerrain = true;
 
@@ -928,26 +954,53 @@ datumTreeList.innerHTML = TIDAL_DATUM_LEVELS.map((d) => `
 let demGridCache = null;
 
 async function bangunGridDEMNAS(terrain) {
-  if (!terrain) return null;
-  const lonMin = 110.793;
-  const lonMax = 110.803;
-  const latMin = -8.195;
-  const latMax = -8.185;
-  const cols = 150;
-  const rows = 150;
+  // grid ini hanya dipakai kontur topografi Breakline
+  if (!terrain || activeTerrainKey !== 'breakline') return null;
 
-  const titik = [];
-  for (let r = 0; r < rows; r += 1) {
-    const lat = latMin + (r / (rows - 1)) * (latMax - latMin);
-    for (let c = 0; c < cols; c += 1) {
-      titik.push(Cartographic.fromDegrees(lonMin + (c / (cols - 1)) * (lonMax - lonMin), lat));
+  // cakupan grid mengikuti kontur DEMNAS di GeoJSON
+  const geojson = await ambilJson(CONTOURS_URL);
+  const verteks = (geojson.features ?? [])
+    .filter((f) => f.geometry?.type === 'LineString')
+    .flatMap((f) => f.geometry.coordinates);
+  if (!verteks.length) return null;
+
+  let [lonMin, latMin, lonMax, latMax] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [lon, lat] of verteks) {
+    lonMin = Math.min(lonMin, lon); lonMax = Math.max(lonMax, lon);
+    latMin = Math.min(latMin, lat); latMax = Math.max(latMax, lat);
+  }
+  // sel ±8 m, maksimal 500 per sisi agar tetap ringan
+  const jumlahSel = (derajat) => Math.min(500, Math.max(150, Math.ceil((derajat * 111000) / 8)));
+  const cols = jumlahSel(lonMax - lonMin);
+  const rows = jumlahSel(latMax - latMin);
+  const dLon = (lonMax - lonMin) / (cols - 1);
+  const dLat = (latMax - latMin) / (rows - 1);
+
+  // hanya sel dalam ±60 m dari garis GeoJSON yang dihitung
+  const dicakup = new Uint8Array(cols * rows);
+  const rx = Math.ceil(60 / (dLon * 111000));
+  const ry = Math.ceil(60 / (dLat * 111000));
+  for (const [lon, lat] of verteks) {
+    const c0 = Math.round((lon - lonMin) / dLon);
+    const r0 = Math.round((lat - latMin) / dLat);
+    for (let r = Math.max(0, r0 - ry); r <= Math.min(rows - 1, r0 + ry); r += 1) {
+      dicakup.fill(1, r * cols + Math.max(0, c0 - rx), r * cols + Math.min(cols - 1, c0 + rx) + 1);
     }
   }
+
+  const indeks = [];
+  const titik = [];
+  dicakup.forEach((v, k) => {
+    if (!v) return;
+    indeks.push(k);
+    titik.push(Cartographic.fromDegrees(lonMin + (k % cols) * dLon, latMin + Math.floor(k / cols) * dLat));
+  });
 
   await sampleTerrainMostDetailed(terrain, titik);
   if (viewer.isDestroyed()) return null;
 
-  const heights = Float64Array.from(titik, (t) => (Number.isFinite(t.height) ? t.height : -999));
+  const heights = new Float64Array(cols * rows).fill(-999);
+  titik.forEach((t, n) => { if (Number.isFinite(t.height)) heights[indeks[n]] = t.height; });
   demGridCache = { cols, rows, lonMin, lonMax, latMin, latMax, heights };
   return demGridCache;
 }
@@ -1010,6 +1063,17 @@ const perbaruiLabelNilaiDatum = () => {
   for (const d of TIDAL_DATUM_LEVELS) isi(`#datum-val-${d.key}`, formatDatumVal(datumValuesRelM[d.key]));
 };
 
+// Area kontur pasut (DEMNAS maupun Breakline): sebatas orthophoto
+const BATAS_FOTO = [110.760, -8.215, 110.835, -8.170];
+let maskerFoto = null;
+
+function terapkanAreaKontur() {
+  const u = DATUM_MATERIAL.uniforms;
+  u.u_mask = maskerFoto ?? Material.DefaultImageId;
+  u.u_batas = new Cartesian4(...BATAS_FOTO.map((v) => (v * Math.PI) / 180));
+  viewer.scene.requestRender();
+}
+
 // Potong kontur mengikuti bagian yang ada orthophoto-nya (dibaca dari transparansi tile)
 async function potongKonturSesuaiFoto(provider) {
   const [barat, selatan, timur, utara] = [110.760, -8.215, 110.835, -8.170];
@@ -1066,8 +1130,8 @@ async function potongKonturSesuaiFoto(provider) {
       mctx.drawImage(foto, 15 * faktor * Math.cos(sudut), 25 * faktor * Math.sin(sudut));
     }
   }
-  DATUM_MATERIAL.uniforms.u_mask = masker;
-  viewer.scene.requestRender();
+  maskerFoto = masker;
+  terapkanAreaKontur();
 }
 
 // ======================================================
@@ -1162,6 +1226,7 @@ function renderKonturKomponenPasut() {
 
   const u = DATUM_MATERIAL.uniforms;
   u.u_ramai = aktifSet.size > 3 ? 1 : 0;
+  terapkanAreaKontur();
   TIDAL_DATUM_LEVELS.forEach((d, i) => {
     u[`u_h${i}`] = tinggiAirElipsoidM(datumValuesRelM[d.key]);
     u[`u_on${i}`] = aktifSet.has(d.key) ? 1.0 : 0.0;
@@ -1385,7 +1450,7 @@ async function loadOrthophoto() {
     const orthoLayer = viewer.imageryLayers.addImageryProvider(provider);
     orthoLayer.alpha = Number(opacity.value);
     orthoLayer.show = true;
-    potongKonturSesuaiFoto(provider);
+    saatSenggang(() => potongKonturSesuaiFoto(provider));
 
     toggle.checked = true;
     kunci([toggle, opacity], false);
@@ -2046,7 +2111,7 @@ terrainRadios.forEach((radio) => {
 sinkronkanTerrainDanTurunan(DEFAULT_TERRAIN_KEY);
 loadOrthophoto();
 loadContoursJson();
-loadRoads();
+saatSenggang(loadRoads);
 loadSurveyObjects();
 
 // ======================================================
@@ -2628,7 +2693,7 @@ async function pasangPrediksiSadeng() {
 
       const { tinggi, rendah } = ekstrem(sampelHariIni);
       const labelData = sumberAktif === '2014'
-        ? 'data input 2014 (interval 1 jam)'
+        ? 'Data Arsip 2014, interval 1 jam'
         : 'prediksi harmonik 10 menit';
       isi('#sadeng-tanggal-pasut', `${tglStr} (${labelData})`);
       isi('#sadeng-pasut-tinggi', `${fmt(tinggi.elevasiM)} m`);
@@ -3252,6 +3317,7 @@ async function pasangPrediksiSadeng() {
       }
 
       const mode2014 = mode === '2014';
+      $('#grafik-prediksi-svg .cap-arsip').style.display = mode2014 ? '' : 'none';
       $('#wl-prediksi-table').hidden = mode2014;
       $('#wl-2014-table').hidden = !mode2014;
       $('#datum-admiralty-card').hidden = !mode2014;
