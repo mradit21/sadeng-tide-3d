@@ -1,5 +1,6 @@
 import './style.css';
 import 'cesium/Build/Cesium/Widgets/widgets.css';
+import { initUjiAkurasiModal } from './ujiAkurasiModal.js';
 
 import {
   Viewer,
@@ -100,7 +101,7 @@ window.addEventListener('unhandledrejection', (e) => {
 const BASE = import.meta.env.BASE_URL;
 const OSM_URL = 'https://tile.openstreetmap.org/';
 
-const TIDE_ZERO_DEFAULT_M = 25.18;
+const TIDE_ZERO_DEFAULT_M = 25.7786;
 let tideZeroEllipsoidM = TIDE_ZERO_DEFAULT_M;
 const pendengarAcuanTinggi = [];
 
@@ -186,6 +187,7 @@ rootApp.innerHTML = `
       <em id="sadeng-perf-status">MEMUAT</em>
     </div>
     <button type="button" class="hud-btn-mobile" data-panel="kanan" aria-pressed="true">📊 Panel Kanan</button>
+    <button type="button" class="hud-btn-mobile" data-open-uji-akurasi>📈 Uji Akurasi</button>
     <button type="button" class="hud-btn-mobile" id="themeToggle" aria-label="Ganti tema">☀️ Light</button>
   </div>
 
@@ -194,7 +196,7 @@ rootApp.innerHTML = `
     <span>Arah <strong id="hud-heading">0°</strong></span>
     <span>Pitch <strong id="hud-pitch">-55°</strong></span>
     <span>Tinggi <strong id="hud-height">1800.0 m</strong></span>
-    <span>Muka air <strong id="hud-water">25.18 m</strong></span>
+    <span>Muka air <strong id="hud-water">25.7786 m</strong></span>
   </div>
 
   <!-- ================= PANEL KIRI ================= -->
@@ -345,13 +347,20 @@ rootApp.innerHTML = `
       <div class="sub-label">ACUAN TINGGI AIR</div>
       <p class="field-caption">Tinggi nol prediksi (m, elipsoid WGS 84)</p>
       <div class="inline-control">
-        <input type="number" id="tinggiNolAir" class="dark-input" min="0" max="100" step="0.01">
+        <input type="number" id="tinggiNolAir" class="dark-input" min="0" max="100" step="0.0001">
         <button type="button" id="tinggiNolAirReset" class="btn-grad">Kembalikan ke acuan awal</button>
       </div>
       <p class="hint-text" id="tinggiNolAirStatus" role="status"></p>
-      <p class="hint-text"><strong>MSL berada +0,524 m di atas 0 DEM (EGM2008).</strong></p>
-      <p class="hint-text">Titik TKG 0DSG: 3,312 m (INAGeoid) + offset 0,488 m = 3,800 m (EGM2008). Beda tinggi TKG ke MSL: 3,274 m.</p>
-      <p class="hint-text">Acuan tampilan 25,18 m belum memasukkan selisih MSL ini.</p>
+      <div class="ref-tinggi-box">
+        <strong>MSL berada +0,5886 m di atas 0 DEM (EGM2008) / 25,7786 m (WGS 84).</strong>
+        <ul class="ref-tinggi-list">
+          <li>BM → top palem: 1,6504 m · BM → MSL stasiun: 3,2094 m (MSL 1,441 m).</li>
+          <li>INAGeoid: BM 3,312 m → selisih z=0 ke MSL: 0,1026 m.</li>
+          <li>EGM2008: BM 3,798 m → selisih INAGeoid ke EGM2008: 0,486 m.</li>
+          <li>WGS 84: BM 28,988 m · N EGM2008: 25,19 m → 25,19 + 0,5886 = <strong>25,7786 m</strong>.</li>
+        </ul>
+      </div>
+      <button type="button" id="btnBukaUjiAkurasi" class="btn-uji-akurasi">📊 Uji Akurasi Palem A vs Prediksi (Tabel IV.7)</button>
     </section>
 
     <section class="card card-accent-blue">
@@ -432,7 +441,7 @@ rootApp.innerHTML = `
             <dt>Batimetri</dt><dd>tidak ada</dd>
           </dl>
           <p style="margin-top:6px;">
-            Rekaman pasut berupa elevasi di atas nol alat, sedangkan DEMNAS bereferensi ortometrik. Offset bawaan <strong>25,18 m</strong> (undulasi geoid EGM2008) hanya bersifat sementara sampai nol alat pasut disipat datar ke benchmark.
+            Rekaman pasut berupa elevasi di atas nol alat, sedangkan DEMNAS bereferensi ortometrik. Offset bawaan <strong>25,7786 m</strong> (undulasi geoid EGM2008 25,19 m + MSL +0,5886 m di atas 0 DEM) digunakan sebagai acuan nol prediksi di CesiumJS (WGS 84).
           </p>
 
           <div class="info-group-title" style="margin-top:10px;">▾ Keterbatasan pengolahan data</div>
@@ -440,7 +449,7 @@ rootApp.innerHTML = `
             <li>DEMNAS dan DEMNAS Breakline dimuat melalui Cesium Ion; ketelitian vertikal mengikuti resolusi asli DEMNAS.</li>
             <li>Bangunan/jalan Overture & OSM bergantung pada kelengkapan peta sukarelawan; tinggi bangunan tanpa data ukur diasumsikan 3 m.</li>
             <li>Analisis harmonik (T_TIDE & Admiralty) memakai data tahun 2014; prediksi 2026–2030 merupakan ekstrapolasi harmonik, bukan HAT/LAT 18,6 tahun, dan tidak memuat storm surge maupun tren kenaikan muka laut.</li>
-            <li>Acuan 25,18 m (undulasi geoid EGM2008) adalah nilai sementara; bidang air belum terikat ke benchmark.</li>
+            <li>Acuan nol prediksi CesiumJS: 25,7786 m (WGS 84), hasil konversi INAGeoid → EGM2008 → WGS 84.</li>
             <li>Cuaca dan gelombang berasal dari model Open-Meteo (bukan sensor lapangan). Sistem ini bukan alat peringatan dini resmi.</li>
           </ul>
         </div>
@@ -502,7 +511,7 @@ rootApp.innerHTML = `
 
       <div class="sumber-tabs" role="tablist" aria-label="Pilih sumber data timeline">
         <button type="button" class="sumber-tab aktif" data-sumber="prediksi" role="tab" aria-selected="true">Prediksi Sekarang</button>
-        <button type="button" class="sumber-tab" data-sumber="2014" role="tab" aria-selected="false">Input 2014 <span class="badge-arsip">Data Arsip</span></button>
+        <button type="button" class="sumber-tab" data-sumber="2014" role="tab" aria-selected="false">Input 2014 <span class="badge-arsip">Data Arsip 2014</span></button>
       </div>
 
       <div class="timeline-readout" id="prediksi-waktu-besar">--</div>
@@ -2149,13 +2158,13 @@ const formatSelisihM = new Intl.NumberFormat('id-ID', {
 function perbaruiStatusTinggiNol() {
   const selisih = tideZeroEllipsoidM - TIDE_ZERO_DEFAULT_M;
   isi('#tinggiNolAirStatus', Math.abs(selisih) < 0.0005
-    ? 'Acuan awal: undulasi EGM2008 di stasiun Sadeng (25,18 m). Hanya memengaruhi tampilan 3D, bukan koreksi datum.'
+    ? 'Acuan awal: 25,7786 m (WGS 84) — undulasi EGM2008 25,19 m + MSL +0,5886 m. Hanya memengaruhi tampilan 3D.'
     : `Offset manual aktif (${formatSelisihM.format(selisih)} m dari acuan awal). Hanya mengubah tampilan 3D.`);
 }
 
 function terapkanTinggiNol(nilai) {
   if (Number.isFinite(nilai)) {
-    tideZeroEllipsoidM = Number(Math.min(100, Math.max(0, nilai)).toFixed(3));
+    tideZeroEllipsoidM = Number(Math.min(100, Math.max(0, nilai)).toFixed(4));
     pendengarAcuanTinggi.forEach((fungsi) => fungsi());
   }
   inputTinggiNol.value = tideZeroEllipsoidM;
@@ -3598,3 +3607,5 @@ chartModal.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !chartModal.hidden) tutupModalGrafik();
 });
+
+initUjiAkurasiModal();

@@ -1883,3 +1883,519 @@ body.light-mode .dash-nav-btn--accent:hover {
     font-size: 11px;
   }
 }
+
+
+/* ======================================================
+   Uji Akurasi Modal & Referensi Tinggi
+   ====================================================== */
+.ref-tinggi-box {
+  margin-top: 8px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  background: var(--bg-nested);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.ref-tinggi-box strong {
+  color: var(--text-main);
+}
+
+.ref-tinggi-list {
+  margin: 5px 0 0;
+  padding-left: 15px;
+  display: grid;
+  gap: 2px;
+}
+
+.btn-uji-akurasi {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.btn-uji-akurasi:hover {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: rgba(56, 189, 248, 0.72);
+}
+
+body.light-mode .btn-uji-akurasi {
+  border-color: rgba(2, 132, 199, 0.45);
+  background: rgba(2, 132, 199, 0.1);
+  color: #0284c7;
+}
+
+body.light-mode .btn-uji-akurasi:hover {
+  background: rgba(2, 132, 199, 0.18);
+  border-color: rgba(2, 132, 199, 0.75);
+}
+
+.uji-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(4, 8, 18, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.uji-modal-backdrop[hidden] {
+  display: none;
+}
+
+.uji-modal-panel {
+  width: min(820px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 18px 20px;
+  background: rgba(11, 18, 34, 0.96);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  color: #f1f5f9;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.uji-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.uji-modal-eyebrow {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #38bdf8;
+  margin-bottom: 2px;
+}
+
+.uji-modal-header h2 {
+  margin: 0;
+  font-family: 'Rajdhani', 'Inter', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #f8fafc;
+}
+
+.uji-modal-sub {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.uji-modal-close {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(30, 41, 59, 0.75);
+  color: #f1f5f9;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.uji-modal-close:hover {
+  border-color: #38bdf8;
+  color: #38bdf8;
+}
+
+.uji-modal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.uji-modal-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.65);
+}
+
+.uji-tab-btn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.uji-tab-btn.aktif {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.uji-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 11.5px;
+  color: #cbd5e1;
+}
+
+.uji-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.uji-swatch-palem,
+.uji-swatch-pred {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.uji-swatch-palem {
+  background: #38bdf8;
+}
+
+.uji-swatch-pred {
+  background: #34d399;
+}
+
+.uji-chart-wrap {
+  width: 100%;
+  overflow-x: auto;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(7, 12, 24, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.uji-svg {
+  display: block;
+  width: 100%;
+  min-width: 520px;
+  height: auto;
+}
+
+.uji-svg-grid {
+  stroke: rgba(148, 163, 184, 0.18);
+  stroke-width: 1;
+}
+
+.uji-svg-zero {
+  stroke: rgba(248, 250, 252, 0.42);
+  stroke-width: 1.3;
+  stroke-dasharray: 5 4;
+}
+
+.uji-svg-axis {
+  stroke: rgba(148, 163, 184, 0.42);
+  stroke-width: 1.2;
+}
+
+.uji-svg-tick {
+  fill: #cbd5e1;
+  font-size: 11px;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.uji-svg-label {
+  fill: #94a3b8;
+  font-size: 11.5px;
+  font-weight: 500;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.uji-line-palem {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.uji-line-pred {
+  fill: none;
+  stroke: #34d399;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 6 4;
+}
+
+.uji-dot-palem {
+  fill: #38bdf8;
+  stroke: #0b1222;
+  stroke-width: 1.8;
+}
+
+.uji-dot-pred {
+  fill: #34d399;
+  stroke: #0b1222;
+  stroke-width: 1.8;
+}
+
+.uji-val-palem,
+.uji-val-pred {
+  font-size: 10px;
+  font-weight: 600;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.uji-val-palem {
+  fill: #38bdf8;
+}
+
+.uji-val-pred {
+  fill: #34d399;
+}
+
+.uji-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(7, 12, 24, 0.65);
+}
+
+.uji-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.uji-table th,
+.uji-table td {
+  padding: 9px 11px;
+  text-align: right;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.uji-table th:first-child,
+.uji-table td:first-child {
+  text-align: left;
+  font-weight: 600;
+}
+
+.uji-table th {
+  color: #cbd5e1;
+  font-weight: 600;
+  background: rgba(15, 23, 42, 0.65);
+}
+
+.uji-table tfoot td {
+  border-bottom: none;
+  border-top: 2px solid rgba(148, 163, 184, 0.3);
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.uji-neg {
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+.uji-pos {
+  color: #34d399;
+  font-weight: 600;
+}
+
+.uji-sum {
+  color: #38bdf8;
+  font-weight: 700;
+}
+
+.uji-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.uji-summary-item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(20, 30, 52, 0.62);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  display: grid;
+  gap: 2px;
+}
+
+.uji-summary-item small {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+}
+
+.uji-summary-item strong {
+  font-size: 13.5px;
+  color: #f8fafc;
+}
+
+.uji-summary-item span {
+  font-size: 11px;
+  color: #94a3b8;
+  line-height: 1.35;
+}
+
+@media (max-width: 640px) {
+  .uji-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .uji-modal-panel {
+    padding: 14px;
+  }
+}
+
+body.light-mode .uji-modal-backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+body.light-mode .uji-modal-panel {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+}
+
+body.light-mode .uji-modal-eyebrow {
+  color: #0284c7;
+}
+
+body.light-mode .uji-modal-header h2,
+body.light-mode .uji-summary-item strong {
+  color: #0f172a;
+}
+
+body.light-mode .uji-modal-sub,
+body.light-mode .uji-summary-item small,
+body.light-mode .uji-summary-item span,
+body.light-mode .uji-legend {
+  color: #475569;
+}
+
+body.light-mode .uji-modal-close {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.18);
+}
+
+body.light-mode .uji-modal-tabs {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.15);
+}
+
+body.light-mode .uji-tab-btn {
+  color: #475569;
+}
+
+body.light-mode .uji-tab-btn.aktif {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+body.light-mode .uji-swatch-palem {
+  background: #0284c7;
+}
+
+body.light-mode .uji-swatch-pred {
+  background: #ea580c;
+}
+
+body.light-mode .uji-chart-wrap,
+body.light-mode .uji-table-wrap {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+body.light-mode .uji-svg-grid {
+  stroke: rgba(15, 23, 42, 0.12);
+}
+
+body.light-mode .uji-svg-zero {
+  stroke: rgba(15, 23, 42, 0.45);
+}
+
+body.light-mode .uji-svg-axis {
+  stroke: rgba(15, 23, 42, 0.35);
+}
+
+body.light-mode .uji-svg-tick,
+body.light-mode .uji-svg-label {
+  fill: #475569;
+}
+
+body.light-mode .uji-line-palem {
+  stroke: #0284c7;
+}
+
+body.light-mode .uji-line-pred {
+  stroke: #ea580c;
+}
+
+body.light-mode .uji-dot-palem {
+  fill: #0284c7;
+  stroke: #ffffff;
+}
+
+body.light-mode .uji-dot-pred {
+  fill: #ea580c;
+  stroke: #ffffff;
+}
+
+body.light-mode .uji-val-palem {
+  fill: #0284c7;
+}
+
+body.light-mode .uji-val-pred {
+  fill: #ea580c;
+}
+
+body.light-mode .uji-table th,
+body.light-mode .uji-table tfoot td {
+  background: #eef2f7;
+  color: #0f172a;
+}
+
+body.light-mode .uji-table td {
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+}
+
+body.light-mode .uji-neg,
+body.light-mode .uji-sum {
+  color: #0284c7;
+}
+
+body.light-mode .uji-pos {
+  color: #ea580c;
+}
+
+body.light-mode .uji-summary-item {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.1);
+}
