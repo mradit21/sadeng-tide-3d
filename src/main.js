@@ -359,6 +359,27 @@ rootApp.innerHTML = `
           <li>EGM2008: BM 3,798 m → selisih INAGeoid ke EGM2008: 0,486 m.</li>
           <li>WGS 84: BM 28,988 m · N EGM2008: 25,19 m → 25,19 + 0,5886 = <strong>25,7786 m</strong>.</li>
         </ul>
+        <details class="nested-box" style="margin-top:8px;">
+          <summary>Skema visualisasi datum tinggi</summary>
+          <div class="nested-body" style="padding:6px;">
+            <button
+              type="button"
+              id="btnRefTinggiZoom"
+              aria-label="Perbesar visualisasi penetapan datum tinggi"
+              style="position:relative;display:block;width:100%;padding:4px;border-radius:8px;border:1px solid rgba(148,163,184,0.3);background:#ffffff;cursor:zoom-in;overflow:hidden;"
+            >
+              <img
+                src="${BASE}foto/visualisasi_referensi_tinggi.jpeg"
+                alt="Skema visualisasi penetapan datum tinggi Pelabuhan Sadeng"
+                loading="lazy"
+                style="display:block;width:100%;height:auto;max-height:170px;object-fit:contain;border-radius:4px;"
+              >
+              <span
+                style="position:absolute;right:8px;bottom:8px;padding:2px 8px;border-radius:999px;background:rgba(15,23,42,0.82);color:#f8fafc;font-size:10px;font-weight:600;backdrop-filter:blur(4px);"
+              >🔍 Perbesar</span>
+            </button>
+          </div>
+        </details>
       </div>
       <button type="button" id="btnBukaUjiAkurasi" class="btn-uji-akurasi">📊 Uji Akurasi Palem A vs Prediksi (Tabel IV.7)</button>
     </section>
@@ -1954,6 +1975,14 @@ function geserLightbox(arah) {
 $('#lightbox-close')?.addEventListener('click', tutupLightboxFoto);
 $('#lightbox-prev')?.addEventListener('click', () => geserLightbox(-1));
 $('#lightbox-next')?.addEventListener('click', () => geserLightbox(1));
+
+$('#btnRefTinggiZoom')?.addEventListener('click', () => {
+  bukaLightboxFoto(
+    'Visualisasi Penetapan Datum Tinggi — PPP Sadeng',
+    [`${BASE}foto/visualisasi_referensi_tinggi.jpeg`],
+    0,
+  );
+});
 
 $('#lightbox-thumbs')?.addEventListener('click', (e) => {
   const btn = e.target.closest('.lightbox-thumb-item');

@@ -519,6 +519,44 @@
                 <div class="t-soft tabular-nums">Acuan nol air: <strong class="t-accent">25,7786 m</strong></div>
               </div>
             </div>
+
+            <!-- Diagram Visualisasi Penetapan Datum Tinggi (Bisa Tutup/Buka) -->
+            <details class="group/diagram mt-4 pt-4 border-t border-[var(--border)]">
+              <summary class="flex items-center justify-between gap-3 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
+                <span class="text-xs font-medium t-soft group-hover/diagram:text-[var(--accent)] transition">
+                  Skema Visualisasi Penetapan Datum Tinggi & Referensi Vertikal
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--surface-soft)] text-[11px] font-medium t-muted group-hover/diagram:border-[var(--accent)] group-hover/diagram:t-main transition shrink-0">
+                  <span class="group-open/diagram:hidden">Tampilkan</span>
+                  <span class="hidden group-open/diagram:inline">Sembunyikan</span>
+                  <svg class="w-3 h-3 transition-transform duration-200 group-open/diagram:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6"/>
+                  </svg>
+                </span>
+              </summary>
+
+              <figure class="mt-3 space-y-1.5 animate-fade">
+                <div class="relative w-full rounded-xl overflow-hidden bg-white border border-[var(--border)] p-2 sm:p-3 group">
+                  <img
+                    id="datum-diagram-img"
+                    src="./foto/visualisasi_referensi_tinggi.jpeg"
+                    alt="Visualisasi penetapan datum tinggi Pelabuhan Sadeng: hubungan TKG 0SDG, STA SADG, palem pasut, sensor, MSL, INAGeoid2020, EGM2008, dan Elipsoid WGS 84"
+                    loading="lazy"
+                    class="w-full max-h-[440px] object-contain mx-auto cursor-zoom-in transition duration-300 group-hover:scale-[1.01]"
+                    onerror="handleImgError(this)"
+                  />
+                  <button
+                    type="button"
+                    id="datum-diagram-zoom-btn"
+                    aria-label="Perbesar diagram penetapan datum tinggi"
+                    class="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-slate-950/80 hover:bg-slate-900 border border-white/15 text-[11px] font-medium text-white backdrop-blur-sm transition"
+                  >
+                    Perbesar ↗
+                  </button>
+                </div>
+                <figcaption class="text-[11px] t-muted text-right">Klik gambar untuk memperbesar layar penuh</figcaption>
+              </figure>
+            </details>
           </div>
         </div>
       </section>
@@ -1086,6 +1124,16 @@
         frame.firstElementChild.replaceWith(img);
       });
     });
+
+    /* ---------- DIAGRAM VISUALISASI PENETAPAN DATUM TINGGI ---------- */
+    const datumDiagramItems = [
+      {
+        src: './foto/visualisasi_referensi_tinggi.jpeg',
+        caption: 'Skema penetapan datum tinggi PPP Sadeng (TKG 0SDG, INAGeoid2020, EGM2008, MSL & Elipsoid WGS 84)',
+      },
+    ];
+    document.getElementById('datum-diagram-img')?.addEventListener('click', () => openLightbox(datumDiagramItems, 0));
+    document.getElementById('datum-diagram-zoom-btn')?.addEventListener('click', () => openLightbox(datumDiagramItems, 0));
 
     /* ---------- 6 TAB PENGUKURAN LAPANGAN ---------- */
     const surveyMethods = [
