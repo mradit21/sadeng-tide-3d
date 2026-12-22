@@ -609,7 +609,7 @@ rootApp.innerHTML = `
     </section>
 
     <section class="card card-accent-purple" id="datum-admiralty-card" hidden>
-      <div class="sub-label">DATUM PASUT · ADMIRALTY 2014</div>
+      <div class="sub-label">DATUM PASUT · T_TIDE 2014</div>
       <dl class="kv-table" id="datum-admiralty-isi">
         <dt>Status</dt><dd>Menunggu analisis…</dd>
       </dl>
@@ -2325,32 +2325,45 @@ let hasilAdmiraltyAktif = null;
 function tampilkanHasilAdmiralty(hasil) {
   hasilAdmiraltyAktif = hasil;
 
-  const datumBox = $('#datum-admiralty-isi');
-  if (datumBox) {
-    const s0 = hasil.s0;
-    const z0 = Math.abs(hasil.datum.CD);
-    const barisDatum = [
-      ['HHWL', `${fmt(s0 + hasil.datum.HHWL)} m`],
-      ['MHWL', `${fmt(s0 + hasil.datum.MHWL)} m`],
-      ['MHWS', `${fmt(s0 + hasil.datum.MHWS)} m`],
-      ['MSL', `${fmt(s0)} m`],
-      ['MLWS', `${fmt(s0 + hasil.datum.MLWS)} m`],
-      ['MLWL', `${fmt(s0 + hasil.datum.MLWL)} m`],
-      ['LLWL', `${fmt(s0 + hasil.datum.LLWL)} m`],
-      ['Z0 (jumlah amplitudo)', `${fmt(z0)} m`],
-      ['Chart datum (MSL − Z0)', `${fmt(s0 - z0)} m`],
-      ['HAT (MSL + Z0)', `${fmt(s0 + z0)} m`],
-      ['Formzahl', `${fmt(hasil.formzahl, 2)} (${hasil.tipePasut})`],
-      ['Rekaman', '365.0 hari'],
-    ];
-    datumBox.innerHTML = barisDatum.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
-  }
-
   const box = $('#admiraltyResult');
   if (box) {
     isi('#admiraltyStatus', `Selesai (${hasil.validHours}/696 jam valid) · MSL lokal (S0) = ${fmt(hasil.s0)} m`);
     box.innerHTML = `...`; // tidak dieksekusi karena #admiraltyResult sudah dihapus
   }
+}
+
+function tampilkanDatumTTide(data) {
+  const datumBox = $('#datum-admiralty-isi');
+  if (!datumBox || !Number.isFinite(data?.rataRataPrsM)) return;
+
+  const msl = data.rataRataPrsM;
+  const z0 = Math.abs(datumValuesRelM.CD);
+  const tipePasut = data.formzahl <= 0.25 ? 'Semidiurnal (harian ganda)'
+    : data.formzahl <= 1.5 ? 'Campuran condong ganda'
+      : data.formzahl <= 3.0 ? 'Campuran condong tunggal'
+        : 'Diurnal (harian tunggal)';
+  const jamValid = Number.isFinite(data.jumlahObservasi)
+    ? new Intl.NumberFormat('id-ID').format(data.jumlahObservasi)
+    : '8.472';
+  const totalJam = Number.isFinite(data.jumlahObservasi) && Number.isFinite(data.jumlahKosong)
+    ? new Intl.NumberFormat('id-ID').format(data.jumlahObservasi + data.jumlahKosong)
+    : '8.760';
+
+  const barisDatum = [
+    ['HHWL', `${fmt(msl + datumValuesRelM.HHWL)} m`],
+    ['MHWL', `${fmt(msl + datumValuesRelM.MHWL)} m`],
+    ['MHWS', `${fmt(msl + datumValuesRelM.MHWS)} m`],
+    ['MSL', `${fmt(msl)} m`],
+    ['MLWS', `${fmt(msl + datumValuesRelM.MLWS)} m`],
+    ['MLWL', `${fmt(msl + datumValuesRelM.MLWL)} m`],
+    ['LLWL', `${fmt(msl + datumValuesRelM.LLWL)} m`],
+    ['Z0 (jumlah amplitudo)', `${fmt(z0)} m`],
+    ['Chart datum (MSL − Z0)', `${fmt(msl - z0)} m`],
+    ['HAT (MSL + Z0)', `${fmt(msl + z0)} m`],
+    ['Formzahl', `${fmt(data.formzahl, 4)} (${tipePasut})`],
+    ['Rekaman', `365 hari (${jamValid}/${totalJam} jam valid)`],
+  ];
+  datumBox.innerHTML = barisDatum.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 }
 
 const janjiPasut2014 = muatPasutSadeng();
@@ -3392,6 +3405,7 @@ async function pasangRingkasanSadeng() {
     }
 
     setAmbangPasut(data.komponen);
+    tampilkanDatumTTide(data);
     wadah.replaceChildren();
 
     const daftar = document.createElement('dl');
