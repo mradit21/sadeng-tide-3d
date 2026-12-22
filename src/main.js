@@ -720,7 +720,7 @@ rootApp.innerHTML = `
       <div class="sub-label">HIDROGRAFI · PREDIKSI</div>
       <dl class="kv-table">
         <dt>MSL (nol prediksi)</dt><dd id="sadeng-hidro-msl">—</dd>
-        <dt>Chart Datum Sadeng</dt><dd>Terverifikasi</dd>
+        <dt>Chart Datum Sadeng</dt><dd>Terverifikasi (EGM2008 / WGS 84 25,7786 m)</dd>
       </dl>
 
       <div class="ext-grid" style="margin-top:8px;">
@@ -1960,6 +1960,7 @@ function bukaLightboxFoto(judul, fotoList, startIdx = 0) {
   if (!lightbox || !fotoList?.length) return;
   Object.assign(lightboxState, { judul: judul || 'Dokumentasi Survei', fotoList, idx: startIdx });
   renderLightbox();
+  lightbox.style.zIndex = '10050';
   lightbox.hidden = false;
 }
 
@@ -3440,13 +3441,17 @@ async function pasangRingkasanSadeng() {
     const daftar = document.createElement('dl');
     daftar.className = 'kv-table';
 
+    const statusChartDatum = typeof data.statusChartDatum === 'string' && !/belum\s+diverifikasi/i.test(data.statusChartDatum)
+      ? data.statusChartDatum
+      : 'Terverifikasi (EGM2008 / WGS 84 25,7786 m)';
+
     const baris = [
       ['Formzahl', `${fmt(data.formzahl, 4)} (campuran condong ganda)`],
       ['Rata-rata PRS 2014', `${fmt(data.rataRataPrsM)} m`],
       ['Maksimum teramati', `${fmt(data.maksimumTeramatiM)} m`],
       ['Minimum teramati', `${fmt(data.minimumTeramatiM)} m`],
       ['RMSE / MAE / Bias', `${fmt(data.rmseRekonstruksiM)} / ${fmt(data.maeRekonstruksiM)} / ${fmt(data.biasRekonstruksiM ?? 0)} m`],
-      ['Chart datum Sadeng', data.statusChartDatum ?? 'Terverifikasi'],
+      ['Chart datum Sadeng', statusChartDatum],
     ];
 
     for (const [label, nilai] of baris) {
@@ -3651,4 +3656,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !chartModal.hidden) tutupModalGrafik();
 });
 
-initUjiAkurasiModal();
+initUjiAkurasiModal({
+  baseUrl: BASE,
+  onZoomImage: bukaLightboxFoto,
+});

@@ -124,7 +124,34 @@ function isiTabelHtml() {
   `;
 }
 
-export function initUjiAkurasiModal() {
+function isiVisualisasiHtml(imgSrc) {
+  return `
+    <figure style="margin:0;">
+      <div class="uji-vis-frame" style="position:relative;width:100%;border-radius:12px;overflow:hidden;background:#ffffff;border:1px solid rgba(148,163,184,0.28);padding:10px;">
+        <img
+          id="ujiAkurasiVisImg"
+          src="${imgSrc}"
+          alt="Visualisasi uji akurasi Palem A terhadap prediksi model pasang surut Pelabuhan Sadeng"
+          loading="lazy"
+          style="display:block;width:100%;max-height:420px;object-fit:contain;margin:0 auto;border-radius:6px;cursor:zoom-in;"
+        />
+        <button
+          type="button"
+          id="ujiAkurasiVisZoomBtn"
+          aria-label="Perbesar visualisasi uji akurasi"
+          style="position:absolute;right:12px;bottom:12px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.82);color:#f8fafc;font-size:11px;font-weight:600;cursor:pointer;backdrop-filter:blur(4px);"
+        >
+          🔍 Perbesar ↗
+        </button>
+      </div>
+      <figcaption style="margin-top:6px;font-size:11px;opacity:0.75;text-align:right;">
+        Skema visualisasi perbandingan Palem A vs prediksi model · Klik gambar untuk memperbesar layar penuh
+      </figcaption>
+    </figure>
+  `;
+}
+
+export function initUjiAkurasiModal({ baseUrl = './', onZoomImage } = {}) {
   const modal = document.getElementById('ujiAkurasiModal');
   if (!modal) return;
 
@@ -136,6 +163,27 @@ export function initUjiAkurasiModal() {
   const viewTabel = modal.querySelector('#ujiAkurasiViewTabel');
   const chartWrap = modal.querySelector('#ujiAkurasiChartWrap');
 
+  // Tambahkan tab & view Visualisasi secara otomatis bila belum ada di dashboard.html
+  let tabVisualisasi = modal.querySelector('[data-uji-tab="visualisasi"]');
+  if (!tabVisualisasi && tabTabel?.parentElement) {
+    tabVisualisasi = document.createElement('button');
+    tabVisualisasi.type = 'button';
+    tabVisualisasi.setAttribute('role', 'tab');
+    tabVisualisasi.dataset.ujiTab = 'visualisasi';
+    tabVisualisasi.setAttribute('aria-selected', 'false');
+    tabVisualisasi.className = tabTabel.className.replace(/\baktif\b/g, '').trim();
+    tabVisualisasi.textContent = 'Visualisasi';
+    tabTabel.insertAdjacentElement('afterend', tabVisualisasi);
+  }
+
+  let viewVisualisasi = modal.querySelector('#ujiAkurasiViewVisualisasi');
+  if (!viewVisualisasi && viewTabel?.parentElement) {
+    viewVisualisasi = document.createElement('div');
+    viewVisualisasi.id = 'ujiAkurasiViewVisualisasi';
+    viewVisualisasi.hidden = true;
+    viewTabel.insertAdjacentElement('afterend', viewVisualisasi);
+  }
+
   if (chartWrap) {
     chartWrap.innerHTML = buatSvgGrafik();
   }
@@ -143,14 +191,40 @@ export function initUjiAkurasiModal() {
     viewTabel.innerHTML = isiTabelHtml();
   }
 
+  const visImgSrc = `${baseUrl}foto/visualisasi_uji_akurasi.jpeg`;
+  if (viewVisualisasi) {
+    viewVisualisasi.innerHTML = isiVisualisasiHtml(visImgSrc);
+    const visImg = viewVisualisasi.querySelector('#ujiAkurasiVisImg');
+    const visZoomBtn = viewVisualisasi.querySelector('#ujiAkurasiVisZoomBtn');
+    const bukaZoom = () => {
+      if (typeof onZoomImage === 'function') {
+        onZoomImage(
+          'Visualisasi Uji Akurasi Palem A vs Prediksi Model — PPP Sadeng',
+          [visImgSrc],
+          0,
+        );
+      }
+    };
+    visImg?.addEventListener('click', bukaZoom);
+    visZoomBtn?.addEventListener('click', bukaZoom);
+    visImg?.addEventListener('error', () => {
+      viewVisualisasi.innerHTML = '<div class="survey-no-photo">Visualisasi uji akurasi belum tersedia di /public/foto/visualisasi_uji_akurasi.jpeg</div>';
+    });
+  }
+
+  const daftarTab = [
+    { key: 'grafik', tab: tabGrafik, view: viewGrafik },
+    { key: 'tabel', tab: tabTabel, view: viewTabel },
+    { key: 'visualisasi', tab: tabVisualisasi, view: viewVisualisasi },
+  ];
+
   function setMode(mode) {
-    const isGrafik = mode === 'grafik';
-    tabGrafik?.classList.toggle('aktif', isGrafik);
-    tabTabel?.classList.toggle('aktif', !isGrafik);
-    tabGrafik?.setAttribute('aria-selected', String(isGrafik));
-    tabTabel?.setAttribute('aria-selected', String(!isGrafik));
-    if (viewGrafik) viewGrafik.hidden = !isGrafik;
-    if (viewTabel) viewTabel.hidden = isGrafik;
+    daftarTab.forEach(({ key, tab, view }) => {
+      const aktif = key === mode;
+      tab?.classList.toggle('aktif', aktif);
+      tab?.setAttribute('aria-selected', String(aktif));
+      if (view) view.hidden = !aktif;
+    });
   }
 
   function bukaModal() {
@@ -166,12 +240,16 @@ export function initUjiAkurasiModal() {
   closeBtns.forEach((btn) => btn.addEventListener('click', tutupModal));
   tabGrafik?.addEventListener('click', () => setMode('grafik'));
   tabTabel?.addEventListener('click', () => setMode('tabel'));
+  tabVisualisasi?.addEventListener('click', () => setMode('visualisasi'));
 
   modal.addEventListener('click', (e) => {
     if (e.target === modal) tutupModal();
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modal.hidden) tutupModal();
+    const lightboxEl = document.getElementById('sadeng-photo-lightbox');
+    if (e.key === 'Escape' && !modal.hidden && (!lightboxEl || lightboxEl.hidden)) {
+      tutupModal();
+    }
   });
 }
