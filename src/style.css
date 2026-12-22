@@ -2399,3 +2399,62 @@ body.light-mode .uji-summary-item {
   background: #f1f5f9;
   border-color: rgba(15, 23, 42, 0.1);
 }
+
+/* Series warna grafik Uji Akurasi (NolPalem, Δh MSL-NolPalemA, Palem A, Prediksi) */
+.uji-swatch-nol,
+.uji-swatch-msl,
+.uji-swatch-palem,
+.uji-swatch-pred {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.uji-swatch-nol { background: #fde047; }
+.uji-swatch-msl { background: #c084fc; }
+.uji-swatch-palem { background: #fbbf6d; }
+.uji-swatch-pred { background: #60a5fa; }
+
+.uji-line-nol,
+.uji-line-msl,
+.uji-line-palem,
+.uji-line-pred {
+  fill: none;
+  stroke-width: 2.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: none;
+}
+.uji-line-nol { stroke: #fde047; }
+.uji-line-msl { stroke: #c084fc; }
+.uji-line-palem { stroke: #fbbf6d; }
+.uji-line-pred { stroke: #60a5fa; }
+
+.uji-dot-nol,
+.uji-dot-msl,
+.uji-dot-palem,
+.uji-dot-pred {
+  stroke: #0b1222;
+  stroke-width: 1.4;
+}
+.uji-dot-nol { fill: #fde047; }
+.uji-dot-msl { fill: #c084fc; }
+.uji-dot-palem { fill: #fbbf6d; }
+.uji-dot-pred { fill: #60a5fa; }
+
+body.light-mode .uji-swatch-nol,
+body.light-mode .uji-dot-nol { background: #ca8a04; fill: #ca8a04; }
+body.light-mode .uji-swatch-msl,
+body.light-mode .uji-dot-msl { background: #7c3aed; fill: #7c3aed; }
+body.light-mode .uji-swatch-palem,
+body.light-mode .uji-dot-palem { background: #d97706; fill: #d97706; }
+body.light-mode .uji-swatch-pred,
+body.light-mode .uji-dot-pred { background: #2563eb; fill: #2563eb; }
+body.light-mode .uji-line-nol { stroke: #ca8a04; }
+body.light-mode .uji-line-msl { stroke: #7c3aed; }
+body.light-mode .uji-line-palem { stroke: #d97706; }
+body.light-mode .uji-line-pred { stroke: #2563eb; }
+body.light-mode .uji-dot-nol,
+body.light-mode .uji-dot-msl,
+body.light-mode .uji-dot-palem,
+body.light-mode .uji-dot-pred { stroke: #ffffff; }

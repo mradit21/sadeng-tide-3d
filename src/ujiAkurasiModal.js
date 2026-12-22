@@ -20,65 +20,63 @@ function fmtAngka(nilai, desimal = 3) {
 }
 
 function buatSvgGrafik() {
-  const W = 720;
-  const H = 320;
-  const padL = 62;
+  const W = 740;
+  const H = 360;
+  const padL = 66;
   const padR = 28;
-  const padT = 28;
-  const padB = 52;
+  const padT = 24;
+  const padB = 56;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
-  const yMin = 0.40;
-  const yMax = 1.45;
-  const yTicks = [0.40, 0.60, 0.80, 1.00, 1.20, 1.40];
+  const yMin = 0;
+  const yMax = 1.4;
+  const yTicks = [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4];
 
   const xPos = (i) => padL + (i / (DATA_UJI_AKURASI.length - 1)) * plotW;
   const yPos = (v) => padT + ((yMax - v) / (yMax - yMin)) * plotH;
 
   const gridY = yTicks.map((t) => {
     const y = yPos(t).toFixed(1);
+    const label = t === 0 ? '0' : fmtAngka(t, 1);
     return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" class="uji-svg-grid" />`
-      + `<text x="${padL - 10}" y="${(yPos(t) + 4).toFixed(1)}" text-anchor="end" class="uji-svg-tick">${fmtAngka(t, 2)}</text>`;
+      + `<text x="${padL - 12}" y="${(yPos(t) + 4).toFixed(1)}" text-anchor="end" class="uji-svg-tick">${label}</text>`;
   }).join('');
 
-  const gridX = DATA_UJI_AKURASI.map((d, i) => {
+  const labelsX = DATA_UJI_AKURASI.map((d, i) => {
     const x = xPos(i).toFixed(1);
-    return `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H - padB}" class="uji-svg-grid" />`
-      + `<text x="${x}" y="${H - padB + 20}" text-anchor="middle" class="uji-svg-tick">${d.waktu}</text>`;
+    const jam = d.waktu.replace('.', ':');
+    return `<text x="${x}" y="${H - padB + 22}" text-anchor="middle" class="uji-svg-tick">${jam}</text>`;
   }).join('');
 
-  const palemPts = DATA_UJI_AKURASI.map((d, i) => `${xPos(i).toFixed(1)},${yPos(d.palem).toFixed(1)}`).join(' ');
-  const predPts = DATA_UJI_AKURASI.map((d, i) => `${xPos(i).toFixed(1)},${yPos(d.predNol).toFixed(1)}`).join(' ');
+  const makeSeries = (vals, lineCls, dotCls, titlePrefix) => {
+    const pts = vals.map((v, i) => `${xPos(i).toFixed(1)},${yPos(v).toFixed(1)}`).join(' ');
+    const dots = vals.map((v, i) => {
+      const x = xPos(i).toFixed(1);
+      const y = yPos(v).toFixed(1);
+      const jam = DATA_UJI_AKURASI[i].waktu.replace('.', ':');
+      return `<circle cx="${x}" cy="${y}" r="4.5" class="${dotCls}"><title>${titlePrefix} · ${jam} (UTC +7): ${fmtAngka(v)} m</title></circle>`;
+    }).join('');
+    return `<polyline points="${pts}" class="${lineCls}" />${dots}`;
+  };
 
-  const palemDots = DATA_UJI_AKURASI.map((d, i) => {
-    const x = xPos(i).toFixed(1);
-    const y = yPos(d.palem).toFixed(1);
-    return `<circle cx="${x}" cy="${y}" r="4.5" class="uji-dot-palem"><title>Palem A · ${d.waktu} WIB: ${fmtAngka(d.palem)} m</title></circle>`
-      + `<text x="${x}" y="${(yPos(d.palem) - 10).toFixed(1)}" text-anchor="middle" class="uji-val-palem">${fmtAngka(d.palem)}</text>`;
-  }).join('');
-
-  const predDots = DATA_UJI_AKURASI.map((d, i) => {
-    const x = xPos(i).toFixed(1);
-    const y = yPos(d.predNol).toFixed(1);
-    return `<circle cx="${x}" cy="${y}" r="4.5" class="uji-dot-pred"><title>Prediksi pada NolPalemA · ${d.waktu} WIB: ${fmtAngka(d.predNol)} m (MSL: ${fmtAngka(d.pred)} m)</title></circle>`
-      + `<text x="${x}" y="${(yPos(d.predNol) + 17).toFixed(1)}" text-anchor="middle" class="uji-val-pred">${fmtAngka(d.predNol)}</text>`;
-  }).join('');
+  const sNol = makeSeries(DATA_UJI_AKURASI.map(() => 0), 'uji-line-nol', 'uji-dot-nol', 'NolPalem');
+  const sMsl = makeSeries(DATA_UJI_AKURASI.map((d) => d.offset), 'uji-line-msl', 'uji-dot-msl', 'Δh MSL-NolPalemA');
+  const sPalem = makeSeries(DATA_UJI_AKURASI.map((d) => d.palem), 'uji-line-palem', 'uji-dot-palem', 'Elevasi Air dari PalemA');
+  const sPred = makeSeries(DATA_UJI_AKURASI.map((d) => d.predNol), 'uji-line-pred', 'uji-dot-pred', 'Elevasi Prediksi pada NolPalemA');
 
   const midY = (padT + plotH / 2).toFixed(1);
   const midX = (padL + plotW / 2).toFixed(1);
 
   return `
-    <svg viewBox="0 0 ${W} ${H}" class="uji-svg" role="img" aria-label="Grafik perbandingan elevasi air Palem A dan Prediksi pada NolPalemA pukul 12.00 hingga 15.00 WIB">
+    <svg viewBox="0 0 ${W} ${H}" class="uji-svg" role="img" aria-label="Grafik perbandingan elevasi air terhadap NolPalemA pukul 12:00 hingga 15:00 UTC+7">
       ${gridY}
-      ${gridX}
-      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" class="uji-svg-axis" />
-      <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" class="uji-svg-axis" />
-      <text x="16" y="${midY}" text-anchor="middle" class="uji-svg-label" transform="rotate(-90 16 ${midY})">Elevasi Air pada NolPalemA (m)</text>
-      <text x="${midX}" y="${H - 10}" text-anchor="middle" class="uji-svg-label">Waktu Pengamatan (WIB)</text>
-      <polyline points="${palemPts}" class="uji-line-palem" />
-      <polyline points="${predPts}" class="uji-line-pred" />
-      ${palemDots}
-      ${predDots}
+      ${labelsX}
+      <text x="18" y="${midY}" text-anchor="middle" class="uji-svg-label" transform="rotate(-90 18 ${midY})">Elevasi Air Terhadap NolPalemA (m)</text>
+      <text x="${midX}" y="${H - 12}" text-anchor="middle" class="uji-svg-label">Waktu (UTC +7)</text>
+      ${sNol}
+      ${sMsl}
+      ${sPred}
+      ${sPalem}
     </svg>
   `;
 }
