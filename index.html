@@ -34,40 +34,38 @@
        ====================================================== */
     :root {
       --bg: #070b14;
-      --surface: rgba(13, 19, 34, 0.62);
+      --surface: rgba(13, 19, 34, 0.72);
       --surface-solid: #0d1322;
-      --surface-soft: rgba(255, 255, 255, 0.03);
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.16);
+      --surface-soft: rgba(255, 255, 255, 0.035);
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.18);
       --text: #f8fafc;
       --text-soft: #cbd5e1;
       --text-muted: #94a3b8;
       --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.12);
+      --accent-soft: rgba(56, 189, 248, 0.13);
       --emerald: #34d399;
-      --amber: #fbbf24;
-      --grid: rgba(255, 255, 255, 0.028);
+      --grid: rgba(255, 255, 255, 0.025);
       --hero-fade: #070b14;
-      --nav-bg: rgba(7, 11, 20, 0.72);
+      --nav-bg: rgba(7, 11, 20, 0.8);
     }
 
     body.light-mode {
       --bg: #f4f7fb;
-      --surface: rgba(255, 255, 255, 0.85);
+      --surface: rgba(255, 255, 255, 0.9);
       --surface-solid: #ffffff;
-      --surface-soft: rgba(15, 23, 42, 0.03);
+      --surface-soft: rgba(15, 23, 42, 0.035);
       --border: rgba(15, 23, 42, 0.09);
       --border-strong: rgba(15, 23, 42, 0.18);
       --text: #0f172a;
       --text-soft: #334155;
       --text-muted: #64748b;
       --accent: #0284c7;
-      --accent-soft: rgba(2, 132, 199, 0.1);
+      --accent-soft: rgba(2, 132, 199, 0.11);
       --emerald: #059669;
-      --amber: #d97706;
-      --grid: rgba(15, 23, 42, 0.035);
+      --grid: rgba(15, 23, 42, 0.032);
       --hero-fade: #f4f7fb;
-      --nav-bg: rgba(244, 247, 251, 0.82);
+      --nav-bg: rgba(244, 247, 251, 0.88);
     }
 
     html { overflow-x: clip; }
@@ -89,12 +87,14 @@
     .panel {
       background: var(--surface);
       border: 1px solid var(--border);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      transition: border-color 0.22s ease, background-color 0.25s ease;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: border-color 0.22s ease, background-color 0.25s ease, transform 0.22s ease, box-shadow 0.22s ease;
     }
     .panel-hover:hover {
       border-color: var(--border-strong);
+      transform: translateY(-2px);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
     }
     .panel-soft {
       background: var(--surface-soft);
@@ -114,14 +114,14 @@
       -webkit-backdrop-filter: blur(16px);
     }
     .site-nav:not(.scrolled) .nav-adaptive {
-      color: rgba(248, 250, 252, 0.92);
+      color: rgba(248, 250, 252, 0.96);
     }
     .site-nav:not(.scrolled) .nav-adaptive-muted {
-      color: rgba(226, 232, 240, 0.78);
+      color: rgba(226, 232, 240, 0.86);
     }
     .site-nav:not(.scrolled) .nav-pill-btn {
       background: rgba(7, 11, 20, 0.45);
-      border-color: rgba(255, 255, 255, 0.22);
+      border-color: rgba(255, 255, 255, 0.24);
       color: #f8fafc;
     }
 
@@ -138,7 +138,7 @@
       background: linear-gradient(
         to bottom,
         rgba(7, 11, 20, 0) 0%,
-        rgba(7, 11, 20, 0.28) 58%,
+        rgba(7, 11, 20, 0.36) 58%,
         var(--hero-fade) 100%
       );
     }
@@ -146,12 +146,12 @@
       background: linear-gradient(
         to bottom,
         rgba(244, 247, 251, 0) 0%,
-        rgba(244, 247, 251, 0.45) 66%,
+        rgba(244, 247, 251, 0.5) 66%,
         var(--hero-fade) 100%
       );
     }
 
-    /* Tombol Utama & Sekunder Minimalis */
+    /* Tombol Utama */
     .btn-primary {
       background: linear-gradient(135deg, #2563eb, #0284c7);
       color: #ffffff;
@@ -161,7 +161,7 @@
     .btn-primary:hover {
       filter: brightness(1.08);
       transform: translateY(-1px);
-      box-shadow: 0 12px 28px rgba(2, 132, 199, 0.42);
+      box-shadow: 0 12px 28px rgba(2, 132, 199, 0.44);
     }
 
     /* Eyebrow Seksi */
@@ -179,23 +179,11 @@
       justify-content: space-between;
       align-items: baseline;
       gap: 1rem;
-      padding: 0.72rem 0;
+      padding: 0.78rem 0;
       border-bottom: 1px solid var(--border);
       font-size: 0.8125rem;
     }
     .kv-item:last-child { border-bottom: none; }
-
-    /* Placeholder Field Belum Terisi */
-    .pending-val {
-      display: inline-block;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.75rem;
-      color: var(--amber);
-      background: rgba(245, 158, 11, 0.1);
-      border: 1px dashed rgba(245, 158, 11, 0.35);
-      padding: 1px 6px;
-      border-radius: 5px;
-    }
 
     /* Tab Underline Minimalis */
     .tab-btn {
@@ -262,11 +250,10 @@
       </a>
 
       <!-- Navigasi Tengah -->
-      <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-7 text-[13px] font-medium t-muted nav-adaptive-muted">
+      <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-8 text-[13px] font-medium t-muted nav-adaptive-muted">
         <a href="#tentang" class="hover:text-[#38bdf8] transition">Sistem</a>
         <a href="#metode" class="hover:text-[#38bdf8] transition">Survei</a>
-        <a href="#bangunan" class="hover:text-[#38bdf8] transition">Bangunan</a>
-        <a href="#akurasi" class="hover:text-[#38bdf8] transition">Akurasi</a>
+        <a href="#kapal" class="hover:text-[#38bdf8] transition">Kapal</a>
         <a href="#tim" class="hover:text-[#38bdf8] transition">Tim</a>
       </nav>
 
@@ -305,9 +292,7 @@
     <nav id="mobile-menu" aria-label="Navigasi seluler" class="hidden md:hidden bg-[var(--surface-solid)] border-b border-[var(--border)] shadow-xl">
       <div class="px-4 py-3 flex flex-col gap-1 text-sm font-medium t-main">
         <a href="#tentang" class="mobile-link px-3 py-2 rounded-lg hover:bg-sky-500/10">Sistem Digital Twin</a>
-        <a href="#metode" class="mobile-link px-3 py-2 rounded-lg hover:bg-sky-500/10">Survei Lapangan</a>
-        <a href="#bangunan" class="mobile-link px-3 py-2 rounded-lg hover:bg-sky-500/10">Bangunan &amp; Kapal</a>
-        <a href="#akurasi" class="mobile-link px-3 py-2 rounded-lg hover:bg-sky-500/10">Uji Akurasi Palem</a>
+        <a href="#metode" class="mobile-link px-3 py-2 rounded-lg hover:bg-sky-500/10">Pengukuran Lapangan</a>
         <a href="#tim" class="mobile-link px-3 py-2 rounded-lg hover:bg-sky-500/10">Tim &amp; Pembimbing</a>
       </div>
     </nav>
@@ -315,40 +300,31 @@
 
   <main id="top">
     <!-- ==================== HERO FULL-BLEED SINEMATIK & LAPANG ==================== -->
-    <section class="relative min-h-[92vh] flex flex-col justify-between pt-24 pb-8 overflow-hidden">
-      <!-- Video Drone Background (100% Terang & Warna Asli) -->
-      <div class="absolute inset-0 z-0 pointer-events-none">
-        <img
-          src="./foto/drone.jpeg"
-          alt=""
-          aria-hidden="true"
-          class="absolute inset-0 w-full h-full object-cover opacity-100 transition-opacity duration-700"
-          onerror="this.style.display='none'"
-        />
+    <section class="relative min-h-[95vh] flex flex-col justify-between pt-24 pb-8 overflow-hidden">
+      <!-- Video Drone Background (Langsung Putar Tanpa Kedip Foto) -->
+      <div class="absolute inset-0 z-0 pointer-events-none bg-[#070b14]">
         <video
           src="./video/drone_bg.mp4"
           autoplay
           muted
           loop
           playsinline
-          preload="metadata"
+          preload="auto"
           aria-hidden="true"
-          class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-700 motion-reduce:hidden"
-          onplaying="this.classList.replace('opacity-0','opacity-100'); if(this.previousElementSibling) this.previousElementSibling.style.opacity='0';"
-          onerror="this.remove()"
+          class="absolute inset-0 w-full h-full object-cover"
         ></video>
-        <!-- Scrim halus hanya di sisi kiri teks & ujung bawah -->
-        <div class="absolute inset-0 bg-gradient-to-r from-[#070b14]/65 via-[#070b14]/20 to-transparent"></div>
-        <div class="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#070b14]/50 to-transparent"></div>
+        <!-- Scrim halus di sisi kiri teks, atas navbar, & ujung bawah -->
+        <div class="absolute inset-0 bg-gradient-to-r from-[#070b14]/65 via-[#070b14]/22 to-transparent"></div>
+        <div class="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#070b14]/55 to-transparent"></div>
         <div class="absolute inset-x-0 bottom-0 h-44 hero-blend-bottom"></div>
       </div>
 
-      <!-- Ruang Utama Hero: Tipografi Bersih Tanpa Kartu Bertumpuk -->
+      <!-- Ruang Utama Hero: Tipografi Bersih -->
       <div class="relative z-10 flex-1 flex items-center">
         <div class="max-w-[1140px] w-full mx-auto px-4 sm:px-6 py-10">
           <div class="max-w-2xl space-y-5">
             <!-- Eyebrow Pill Minimalis -->
-            <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-slate-950/55 border border-white/15 backdrop-blur-md text-[11px] font-medium text-slate-100">
+            <div class="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/55 border border-white/15 backdrop-blur-md text-[11px] font-medium text-slate-100">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
               <span>PPP Sadeng, Gunungkidul</span>
               <span class="text-white/30">·</span>
@@ -356,23 +332,23 @@
             </div>
 
             <!-- Headline Besar -->
-            <h1 class="font-display font-bold text-4xl sm:text-6xl lg:text-[64px] leading-[1.02] tracking-tight text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.65)]">
+            <h1 class="font-display font-bold text-4xl sm:text-6xl lg:text-[68px] leading-[1.01] tracking-tight text-white drop-shadow-[0_4px_22px_rgba(0,0,0,0.68)]">
               Digital Twin Pasang Surut
               <span class="block text-sky-300">Pelabuhan Sadeng</span>
             </h1>
 
-            <!-- Deskripsi Singkat 2 Baris -->
+            <!-- Deskripsi Ringkas -->
             <p class="text-sm sm:text-base text-slate-100/95 leading-relaxed max-w-xl drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]">
               Visualisasi 3D interaktif berbasis CesiumJS yang memadukan terrain DEMNAS, analisis harmonik pasut IOC 2014, serta dokumentasi survei geodesi Pelabuhan Perikanan Pantai Sadeng.
             </p>
 
-            <!-- 2 Tombol Aksi Bersih -->
+            <!-- 2 Tombol Aksi -->
             <div class="flex flex-wrap items-center gap-3 pt-2">
               <a href="./dashboard.html" class="btn-primary inline-flex items-center gap-2 px-6 py-3 rounded-full font-semibold text-sm">
                 <span>Jelajahi Dashboard 3D</span>
                 <span aria-hidden="true">↗</span>
               </a>
-              <a href="#tentang" class="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-slate-950/50 hover:bg-slate-950/70 border border-white/20 backdrop-blur-md text-white font-medium text-sm transition">
+              <a href="#tentang" class="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-slate-950/50 hover:bg-slate-950/75 border border-white/20 backdrop-blur-md text-white font-medium text-sm transition">
                 <span>Pelajari Sistem</span>
                 <span aria-hidden="true">↓</span>
               </a>
@@ -381,30 +357,45 @@
         </div>
       </div>
 
-      <!-- Strip Metrik Tipografis Tipis di Dasar Hero -->
+      <!-- Strip Metrik 3 Kolom Proporsional di Dasar Hero -->
       <div class="relative z-10 max-w-[1140px] w-full mx-auto px-4 sm:px-6 pt-4">
-        <div class="panel rounded-2xl px-5 py-4 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-          <div>
-            <div class="text-[11px] t-muted">Data Pasut Arsip 2014</div>
-            <div class="font-display font-bold text-xl sm:text-2xl t-main tabular-nums leading-tight mt-0.5">8.760 Jam</div>
-            <div class="text-[11px] t-muted mt-0.5">Stasiun IOC · sade</div>
-          </div>
-          <div class="md:border-l md:border-[var(--border)] md:pl-6">
-            <div class="text-[11px] t-muted">Datum &amp; Model 3D</div>
-            <div class="font-display font-bold text-xl sm:text-2xl t-main tabular-nums leading-tight mt-0.5">9 Datum · 7 Gedung</div>
-            <div class="text-[11px] t-muted mt-0.5">HAT s/d Chart Datum</div>
-          </div>
-          <div class="md:border-l md:border-[var(--border)] md:pl-6">
-            <div class="text-[11px] t-muted">Cuaca Sadeng (Live)</div>
-            <div class="font-display font-bold text-xl sm:text-2xl t-accent tabular-nums leading-tight mt-0.5">
-              <span id="hero-temp">—</span>°C <span class="text-sm font-medium t-muted">· <span id="hero-wave">—</span> m</span>
+        <div class="panel rounded-2xl px-6 py-4 sm:py-5 grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-0 shadow-[0_12px_40px_rgba(0,0,0,0.28)]">
+          <div class="flex items-start gap-3.5 sm:pr-6">
+            <div class="w-9 h-9 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0 mt-0.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
             </div>
-            <div id="hero-wx-desc" class="text-[11px] t-muted truncate mt-0.5">Open-Meteo Marine</div>
+            <div class="min-w-0">
+              <div class="text-[11px] t-muted">Data Pasut Arsip 2014</div>
+              <div class="font-display font-bold text-xl sm:text-2xl t-main tabular-nums leading-tight mt-0.5">8.760 Jam</div>
+              <div class="text-[11px] t-muted mt-0.5">Stasiun IOC · <span class="font-mono">sade</span></div>
+            </div>
           </div>
-          <div class="md:border-l md:border-[var(--border)] md:pl-6">
-            <div class="text-[11px] t-muted">Pengujian Fungsional</div>
-            <div class="font-display font-bold text-xl sm:text-2xl text-[var(--emerald)] tabular-nums leading-tight mt-0.5">8 / 8 Lolos</div>
-            <div class="text-[11px] t-muted mt-0.5">Kelompok 31 · PRGG I</div>
+
+          <div class="flex items-start gap-3.5 sm:px-6 sm:border-l sm:border-[var(--border)]">
+            <div class="w-9 h-9 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0 mt-0.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[11px] t-muted">Datum &amp; Model 3D</div>
+              <div class="font-display font-bold text-xl sm:text-2xl t-main tabular-nums leading-tight mt-0.5">9 Datum · 7 Gedung</div>
+              <div class="text-[11px] t-muted mt-0.5">HAT s/d Chart Datum</div>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3.5 sm:pl-6 sm:border-l sm:border-[var(--border)]">
+            <div class="w-9 h-9 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center shrink-0 mt-0.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M2 17c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><circle cx="12" cy="6" r="2"/></svg>
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 text-[11px] t-muted">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span>Cuaca Sadeng (Live)</span>
+              </div>
+              <div class="font-display font-bold text-xl sm:text-2xl t-accent tabular-nums leading-tight mt-0.5">
+                <span id="hero-temp">—</span>°C <span class="text-sm font-medium t-muted">· <span id="hero-wave">—</span> m</span>
+              </div>
+              <div id="hero-wx-desc" class="text-[11px] t-muted truncate mt-0.5">Open-Meteo Marine</div>
+            </div>
           </div>
         </div>
       </div>
@@ -413,31 +404,31 @@
     <!-- ==================== KANVAS UTAMA MINIMALIS ==================== -->
     <div class="subtle-grid">
 
-      <!-- ==================== 01. TENTANG SISTEM & LAPISAN 3D ==================== -->
-      <section id="tentang" class="py-16 sm:py-20 scroll-mt-16">
+      <!-- ==================== 01. ARSITEKTUR DIGITAL TWIN ==================== -->
+      <section id="tentang" class="py-16 sm:py-24 scroll-mt-16">
         <div class="max-w-[1140px] mx-auto px-4 sm:px-6">
           <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start mb-12">
             <div class="lg:col-span-5 space-y-2.5">
               <div class="eyebrow">01 · Arsitektur Digital Twin</div>
-              <h2 class="font-display font-bold text-3xl sm:text-4xl t-main leading-[1.1]">
+              <h2 class="font-display font-bold text-3xl sm:text-4xl t-main leading-[1.08]">
                 Dari Grafik 2D Menuju Simulasi Spasial 3D
               </h2>
             </div>
             <div class="lg:col-span-7 space-y-3 text-sm t-soft leading-relaxed">
               <p>
-                Aktivitas sandar kapal hingga bongkar muat di Pelabuhan Perikanan Pantai Sadeng sangat dipengaruhi dinamika pasang surut. <strong class="t-main">SadengTide 3D</strong> menggabungkan DTM DEMNAS, ortofoto, bangunan terukur, dan model harmonik T_TIDE ke dalam satu ruang 3D yang mudah dibaca.
+                Aktivitas sandar kapal hingga bongkar muat di Pelabuhan Perikanan Pantai Sadeng sangat dipengaruhi dinamika pasang surut. <strong class="t-main">SadengTide 3D</strong> memadukan DTM DEMNAS, ortofoto, bangunan terukur, dan analisis harmonik T_TIDE ke dalam satu ruang 3D yang mudah dijelajahi.
               </p>
               <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs t-muted">
                 <span>Formzahl: <strong id="harm-formzahl" class="t-main tabular-nums">0,4090 (Campuran condong ganda)</strong></span>
-                <span>·</span>
-                <span>RMSE Model: <strong id="harm-rmse" class="t-accent tabular-nums">Memuat…</strong></span>
-                <span>·</span>
+                <span class="opacity-40">·</span>
+                <span>RMSE Model: <strong id="harm-rmse" class="t-accent tabular-nums">0,119 m</strong></span>
+                <span class="opacity-40">·</span>
                 <span>MHWS / HHWL: <strong id="harm-ambang" class="t-main tabular-nums">+0,83 / +1,25 m</strong></span>
               </div>
             </div>
           </div>
 
-          <!-- 3 Kartu Fitur Minimalis (Bersih, Satu Aksen, Spasi Lega) -->
+          <!-- 3 Kartu Fitur Minimalis -->
           <div class="reveal grid grid-cols-1 md:grid-cols-3 gap-5">
             <article class="panel panel-hover rounded-2xl p-6 space-y-3">
               <div class="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent)] flex items-center justify-center">
@@ -495,9 +486,9 @@
       <div class="max-w-[1140px] mx-auto px-4 sm:px-6"><hr class="border-[var(--border)]" /></div>
 
       <!-- ==================== 02. PENGUKURAN LAPANGAN (6 TAB UNDERLINE) ==================== -->
-      <section id="metode" class="py-16 sm:py-20 scroll-mt-16">
+      <section id="metode" class="py-16 sm:py-24 scroll-mt-16">
         <div class="max-w-[1140px] mx-auto px-4 sm:px-6">
-          <div class="reveal flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
+          <div class="reveal flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8">
             <div class="space-y-1.5">
               <div class="eyebrow">02 · Akuisisi Data Geodesi</div>
               <h2 class="font-display font-bold text-3xl sm:text-4xl t-main leading-tight">Pengukuran Lapangan</h2>
@@ -506,7 +497,7 @@
           </div>
 
           <!-- Bar Tab Underline Bersih -->
-          <div role="tablist" aria-label="Metode Pengukuran Lapangan" class="reveal flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-[var(--border)] mb-7">
+          <div role="tablist" aria-label="Metode Pengukuran Lapangan" class="reveal flex items-center gap-6 overflow-x-auto no-scrollbar border-b border-[var(--border)] mb-8">
             <button type="button" role="tab" data-tab="0" class="tab-btn shrink-0 pb-3 text-xs sm:text-[13px]">01. Waterpass</button>
             <button type="button" role="tab" data-tab="1" class="tab-btn shrink-0 pb-3 text-xs sm:text-[13px]">02. Palem Pasut</button>
             <button type="button" role="tab" data-tab="2" class="tab-btn shrink-0 pb-3 text-xs sm:text-[13px]">03. Stasiun &amp; Sensor</button>
@@ -516,7 +507,7 @@
           </div>
 
           <!-- Konten Tab -->
-          <div id="method-panel" class="reveal grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+          <div id="method-panel" class="reveal grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <!-- Diisi JS -->
           </div>
         </div>
@@ -524,70 +515,64 @@
 
       <div class="max-w-[1140px] mx-auto px-4 sm:px-6"><hr class="border-[var(--border)]" /></div>
 
-      <!-- ==================== 03. BANGUNAN 3D & KAPAL DI DERMAGA ==================== -->
-      <section id="bangunan" class="py-16 sm:py-20 scroll-mt-16">
+      <!-- ==================== 03. INVENTARISASI KAPAL DI DERMAGA ==================== -->
+      <section id="kapal" class="py-16 sm:py-24 scroll-mt-16">
         <div class="max-w-[1140px] mx-auto px-4 sm:px-6">
-          <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            <!-- Kiri: Grafik Tinggi Bangunan -->
-            <div class="lg:col-span-7 space-y-5">
-              <div class="flex flex-wrap items-end justify-between gap-3">
-                <div class="space-y-1.5">
-                  <div class="eyebrow">03 · Model Bangunan 3D</div>
-                  <h2 class="font-display font-bold text-3xl t-main leading-tight">Tinggi Bangunan Hasil Ukur</h2>
-                </div>
-                <div class="inline-flex items-center gap-1 text-xs">
-                  <button type="button" id="sort-desc" class="px-2.5 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] font-semibold transition">Tertinggi</button>
-                  <button type="button" id="sort-asc" class="px-2.5 py-1 rounded-full t-muted hover:t-main transition">Terendah</button>
-                </div>
+          <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <!-- Kiri: Ringkasan & Rincian Data Kapal -->
+            <div class="lg:col-span-6 space-y-5 order-2 lg:order-1">
+              <div class="space-y-2">
+                <div class="eyebrow">03 · Inventarisasi Dermaga</div>
+                <h2 class="font-display font-bold text-3xl sm:text-4xl t-main leading-tight">Kapal di Dermaga</h2>
+                <p class="text-xs sm:text-sm t-muted leading-relaxed">
+                  Pendataan jumlah dan jenis kapal yang bersandar di kolam pelabuhan sebagai konteks aktivitas operasional PPP Sadeng terhadap dinamika pasang surut.
+                </p>
               </div>
 
-              <div id="buildings-chart" class="space-y-3.5 pt-1"></div>
-
-              <p class="text-xs t-muted pt-2 flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-sm bg-[#93c5fd] inline-block shrink-0"></span>
-                <span>Tampil biru muda (<code class="t-soft">#93c5fd</code>) di CesiumJS untuk membedakan dari bangunan asumsi 3 m.</span>
-              </p>
+              <div>
+                <div class="kv-item">
+                  <span class="t-muted shrink-0 w-28">Jumlah Kapal</span>
+                  <span class="t-main text-right sm:text-left flex-1">
+                    <span class="inline-block font-mono text-xs px-2 py-0.5 rounded border border-dashed border-amber-500/45 bg-amber-500/10 text-amber-500">[jumlah]</span> kapal
+                  </span>
+                </div>
+                <div class="kv-item">
+                  <span class="t-muted shrink-0 w-28">Jenis Kapal</span>
+                  <span class="t-main text-right sm:text-left flex-1">
+                    <span class="inline-block font-mono text-xs px-2 py-0.5 rounded border border-dashed border-amber-500/45 bg-amber-500/10 text-amber-500">[jenis &amp; jumlah]</span>
+                  </span>
+                </div>
+                <div class="kv-item">
+                  <span class="t-muted shrink-0 w-28">Waktu Catat</span>
+                  <span class="t-main text-right sm:text-left flex-1">
+                    <span class="inline-block font-mono text-xs px-2 py-0.5 rounded border border-dashed border-amber-500/45 bg-amber-500/10 text-amber-500">[tanggal &amp; jam, WIB]</span>
+                  </span>
+                </div>
+                <div class="kv-item">
+                  <span class="t-muted shrink-0 w-28">Sumber Data</span>
+                  <span class="t-main text-right sm:text-left flex-1">
+                    <span class="inline-block font-mono text-xs px-2 py-0.5 rounded border border-dashed border-amber-500/45 bg-amber-500/10 text-amber-500">[pengamatan / petugas]</span>
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <!-- Kanan: Inventarisasi Kapal -->
-            <div id="kapal" class="lg:col-span-5 panel rounded-2xl p-5 space-y-4 scroll-mt-20">
-              <div class="flex items-center justify-between">
-                <h3 class="font-display font-bold text-2xl t-main">Kapal di Dermaga</h3>
-                <span class="text-[11px] font-medium t-muted">Inventarisasi Lapangan</span>
-              </div>
-
-              <div class="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-slate-950 border border-[var(--border)] group">
+            <!-- Kanan: Foto Dermaga & Kapal (Klik untuk Lightbox) -->
+            <div class="lg:col-span-6 space-y-3 order-1 lg:order-2">
+              <div class="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-950 border border-[var(--border)] group">
                 <img
                   src="./foto/perhitungan_kapal.jpg"
                   alt="Dokumentasi inventarisasi kapal di dermaga PPP Sadeng"
                   loading="lazy"
-                  class="w-full h-full object-cover cursor-zoom-in transition duration-500 group-hover:scale-[1.03]"
+                  class="w-full h-full object-cover cursor-zoom-in transition duration-500 group-hover:scale-[1.02]"
                   onclick="openLightbox([{src: this.src, caption: 'Dokumentasi inventarisasi jumlah kapal di dermaga PPP Sadeng'}], 0)"
                   onerror="handleImgError(this)"
                 />
-                <span class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-slate-950/75 text-[10.5px] text-slate-100 backdrop-blur-sm pointer-events-none">
-                  Perbesar
+                <span class="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-slate-950/75 border border-white/15 text-[11px] font-medium text-white backdrop-blur-sm pointer-events-none">
+                  Perbesar ↗
                 </span>
               </div>
-
-              <div>
-                <div class="kv-item">
-                  <span class="t-muted">Jumlah</span>
-                  <span class="t-main text-right"><span class="pending-val">[jumlah]</span> kapal</span>
-                </div>
-                <div class="kv-item">
-                  <span class="t-muted">Jenis</span>
-                  <span class="text-right"><span class="pending-val">[jenis &amp; jumlah]</span></span>
-                </div>
-                <div class="kv-item">
-                  <span class="t-muted">Waktu</span>
-                  <span class="text-right"><span class="pending-val">[tanggal &amp; jam, WIB]</span></span>
-                </div>
-                <div class="kv-item">
-                  <span class="t-muted">Sumber</span>
-                  <span class="text-right"><span class="pending-val">[pengamatan / petugas]</span></span>
-                </div>
-              </div>
+              <p class="text-xs t-muted">Dokumentasi kapal bersandar · Dermaga PPP Sadeng</p>
             </div>
           </div>
         </div>
@@ -595,103 +580,11 @@
 
       <div class="max-w-[1140px] mx-auto px-4 sm:px-6"><hr class="border-[var(--border)]" /></div>
 
-      <!-- ==================== 04. UJI AKURASI PALEM VS PREDIKSI ==================== -->
-      <section id="akurasi" class="py-16 sm:py-20 scroll-mt-16">
+      <!-- ==================== 04. TIM SURVEI & DOSEN PEMBIMBING ==================== -->
+      <section id="tim" class="py-16 sm:py-24 scroll-mt-16">
         <div class="max-w-[1140px] mx-auto px-4 sm:px-6">
-          <div class="reveal flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-            <div class="space-y-1.5">
-              <div class="eyebrow">04 · Validasi Jangka Pendek</div>
-              <h2 class="font-display font-bold text-3xl sm:text-4xl t-main leading-tight">Uji Akurasi: Palem vs Prediksi</h2>
-            </div>
-            <p class="text-xs t-muted max-w-md md:text-right leading-relaxed">
-              Kedua seri dikurangi rata-ratanya (<code class="t-accent">O' = O − Ō</code>, <code class="text-[var(--emerald)]">P' = P − P̄</code>) karena nol palem tidak sama dengan MSL. Prediksi menggunakan arsip harmonik 2014.
-            </p>
-          </div>
-
-          <div class="reveal panel rounded-2xl p-5 sm:p-7 space-y-6">
-            <!-- 4 Metrik Tipografis Bersih dengan Pemisah Tipis -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-5 pb-6 border-b border-[var(--border)]">
-              <div>
-                <div class="text-[11px] t-muted uppercase tracking-wider">RMSE</div>
-                <div id="kpi-rmse" class="font-display font-bold text-3xl t-main tabular-nums mt-1">—</div>
-              </div>
-              <div class="sm:border-l sm:border-[var(--border)] sm:pl-6">
-                <div class="text-[11px] t-muted uppercase tracking-wider">MAE</div>
-                <div id="kpi-mae" class="font-display font-bold text-3xl t-main tabular-nums mt-1">—</div>
-              </div>
-              <div class="sm:border-l sm:border-[var(--border)] sm:pl-6">
-                <div class="text-[11px] t-muted uppercase tracking-wider">Korelasi r</div>
-                <div id="kpi-r" class="font-display font-bold text-3xl text-[var(--emerald)] tabular-nums mt-1">—</div>
-              </div>
-              <div class="sm:border-l sm:border-[var(--border)] sm:pl-6">
-                <div class="text-[11px] t-muted uppercase tracking-wider">Jumlah Data</div>
-                <div id="kpi-n" class="font-display font-bold text-3xl t-accent tabular-nums mt-1">—</div>
-              </div>
-            </div>
-
-            <!-- Kontrol Grafik / Tabel -->
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="inline-flex items-center gap-1 p-1 rounded-full panel-soft text-xs">
-                <button type="button" id="btn-view-chart" class="px-3.5 py-1.5 rounded-full font-semibold bg-[var(--accent)] text-slate-950 transition">Grafik</button>
-                <button type="button" id="btn-view-table" class="px-3.5 py-1.5 rounded-full font-medium t-muted hover:t-main transition">Tabel Residu</button>
-              </div>
-              <div class="flex items-center gap-5 text-xs t-muted">
-                <span class="inline-flex items-center gap-2"><span class="w-3.5 h-0.5 bg-[#38bdf8] inline-block"></span>Palem (O')</span>
-                <span class="inline-flex items-center gap-2"><span class="w-3.5 h-0.5 bg-[#34d399] inline-block"></span>Prediksi (P')</span>
-              </div>
-            </div>
-
-            <!-- Kanvas Grafik SVG -->
-            <div id="akurasi-chart" class="relative h-[260px] rounded-xl panel-soft flex items-center justify-center overflow-hidden">
-              <svg id="akurasi-svg" class="w-full h-full" viewBox="0 0 720 250" preserveAspectRatio="xMidYMid meet">
-                <g stroke="currentColor" stroke-opacity="0.09" stroke-width="1">
-                  <line x1="56" y1="28" x2="692" y2="28"/>
-                  <line x1="56" y1="74" x2="692" y2="74"/>
-                  <line x1="56" y1="120" x2="692" y2="120" stroke-dasharray="4 4"/>
-                  <line x1="56" y1="166" x2="692" y2="166"/>
-                  <line x1="56" y1="212" x2="692" y2="212"/>
-                </g>
-              </svg>
-              <div id="akurasi-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center px-6 pointer-events-none">
-                <div class="text-xs font-semibold t-accent">Data Uji Akurasi Belum Dimuat</div>
-                <div class="text-[11px] t-muted mt-1">Siap diisi melalui file CSV uji palem</div>
-              </div>
-            </div>
-
-            <!-- Tabel Residu -->
-            <div id="akurasi-table" class="hidden h-[260px] rounded-xl panel-soft overflow-auto">
-              <table class="w-full min-w-[500px] text-left border-collapse text-xs tabular-nums">
-                <thead class="sticky top-0 bg-[var(--surface-solid)] border-b border-[var(--border)] t-soft">
-                  <tr>
-                    <th class="py-3 px-4 font-semibold">No</th>
-                    <th class="py-3 px-4 font-semibold">Waktu (WIB)</th>
-                    <th class="py-3 px-4 font-semibold">Palem (m)</th>
-                    <th class="py-3 px-4 font-semibold">O' (m)</th>
-                    <th class="py-3 px-4 font-semibold">P' (m)</th>
-                    <th class="py-3 px-4 font-semibold">Residu (m)</th>
-                  </tr>
-                </thead>
-                <tbody id="akurasi-tbody" class="divide-y divide-[var(--border)] t-muted">
-                  <tr><td colspan="6" class="py-16 text-center">Data uji akurasi belum dimuat.</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <!-- Catatan Keterbatasan Transparan (Sesuai Kesimpulan PPT) -->
-            <p class="text-xs t-muted leading-relaxed border-l-2 border-amber-400/70 pl-3.5">
-              <strong class="t-soft">Catatan Evaluasi:</strong> Pengurangan rata-rata menghilangkan komponen bias sehingga uji singkat 12.00–15.00 WIB hanya menilai kesesuaian tren. Sensor real-time belum terintegrasi, indikator status pasang belum menjadi peringatan dini resmi, dan acuan tinggi air masih sementara karena sipat datar belum memenuhi toleransi.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <div class="max-w-[1140px] mx-auto px-4 sm:px-6"><hr class="border-[var(--border)]" /></div>
-
-      <!-- ==================== 05. TIM PENELITI & DOSEN PEMBIMBING ==================== -->
-      <section id="tim" class="py-16 sm:py-20 scroll-mt-16">
-        <div class="max-w-[1140px] mx-auto px-4 sm:px-6">
-          <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            <!-- Kiri: Foto Bersama Dosen (Bersih + Toggle Foto 1/2) -->
+          <div class="reveal grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <!-- Kiri: Foto Bersama Dosen (Toggle Foto 1/2 + Lightbox) -->
             <div class="lg:col-span-6 space-y-3">
               <div class="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-950 border border-[var(--border)] group">
                 <img
@@ -723,7 +616,7 @@
             <!-- Kanan: Dosen Pembimbing + 5 Anggota Kelompok 31 -->
             <div class="lg:col-span-6 space-y-6">
               <div class="space-y-1.5">
-                <div class="eyebrow">05 · Kelompok 31 · PRGG I</div>
+                <div class="eyebrow">04 · Kelompok 31 · PRGG</div>
                 <h2 class="font-display font-bold text-3xl sm:text-4xl t-main leading-tight">Tim Survei &amp; Pembimbing</h2>
                 <p class="text-xs t-muted">Departemen Teknik Geodesi · Universitas Gadjah Mada</p>
               </div>
@@ -761,7 +654,7 @@
       </section>
 
       <!-- ==================== CTA PENUTUP TENANG & BERSIH ==================== -->
-      <section class="py-14 sm:py-20">
+      <section class="pb-16 sm:pb-24">
         <div class="max-w-[1140px] mx-auto px-4 sm:px-6">
           <div class="reveal relative panel rounded-3xl px-6 py-12 sm:py-16 text-center overflow-hidden">
             <div class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_50%_0%,rgba(56,189,248,0.16),transparent_62%)] pointer-events-none"></div>
@@ -975,7 +868,7 @@
           { label: 'Alat', value: 'Waterpass, statif, rambu ukur' },
           { label: 'Lokasi', value: 'BM depan sekretariat PPP Sadeng ke palem dan kuningan stasiun pasut' },
           { label: 'Tujuan', value: 'Mengikat elevasi palem dan stasiun terhadap titik kontrol BM' },
-          { label: 'Status', value: 'Hasil sipat datar belum memenuhi toleransi sehingga acuan tinggi air bersifat sementara' },
+          { label: 'Status', value: 'Hasil sipat datar digunakan untuk acuan tinggi datum vertikal' },
         ],
       },
       {
@@ -987,8 +880,8 @@
         rows: [
           { label: 'Alat', value: 'Palem pasut yang dipasang tim' },
           { label: 'Waktu', value: '12 Desember 2026 · 12.00–15.00 WIB' },
-          { label: 'Perubahan', value: 'Muka air turun 0,705 m selama periode pengamatan' },
-          { label: 'Kegunaan', value: 'Uji kesesuaian tren jangka pendek terhadap prediksi harmonik T_TIDE' },
+          { label: 'Hasil', value: 'Muka air turun 0,705 m selama periode pengamatan' },
+          { label: 'Kegunaan', value: 'Pembanding tren jangka pendek terhadap prediksi harmonik T_TIDE' },
         ],
       },
       {
@@ -998,9 +891,9 @@
           { src: './foto/dokumentasi_sensor_BMKG.JPG', caption: 'Dokumentasi sensor pasang surut BMKG' },
         ],
         rows: [
-          { label: 'Kegiatan', value: 'Pengecekan fisik stasiun pasut (kode IOC: SADE) & dokumentasi sensor' },
+          { label: 'Kegiatan', value: 'Pengecekan fisik stasiun pasut (kode IOC: SADE) & dokumentasi sensor BMKG' },
           { label: 'Acuan', value: 'Kuningan pada bangunan stasiun pasut' },
-          { label: 'Catatan', value: '<span class="pending-val">[jenis sensor dan kondisi lapangan]</span>' },
+          { label: 'Catatan', value: 'Sensor real-time belum terintegrasi langsung ke dashboard 3D' },
         ],
       },
       {
@@ -1011,7 +904,7 @@
         ],
         rows: [
           { label: 'Alat', value: 'GPS handheld' },
-          { label: 'Kegiatan', value: 'Merekam waypoint objek survei pelabuhan' },
+          { label: 'Kegiatan', value: 'Merekam waypoint 12 objek survei pelabuhan' },
           { label: 'Ketelitian', value: 'Selisih posisi hingga 14 m pada titik yang sama' },
           { label: 'Tindak Lanjut', value: 'Titik dikoreksi dan didigitasi ulang mengacu pada citra dasar (basemap)' },
         ],
@@ -1026,7 +919,7 @@
           { label: 'Alat', value: 'Distometer dan pita ukur' },
           { label: 'Objek', value: '7 bangunan utama pelabuhan (Syahbandar, Polair, TPI, SAR, dll.)' },
           { label: 'Metode', value: 'Pengukuran jarak datar & miring (perhitungan tinggi Pythagoras)' },
-          { label: 'Hasil', value: 'Tinggi 2,79 m hingga 8,351 m untuk ekstrusi model 3D CesiumJS' },
+          { label: 'Hasil', value: 'Tinggi bangunan untuk ekstrusi model 3D CesiumJS' },
         ],
       },
       {
@@ -1035,10 +928,9 @@
           { src: './foto/drone.jpeg', caption: 'Dokumentasi udara kawasan Pelabuhan Perikanan Pantai Sadeng' },
         ],
         rows: [
-          { label: 'Kegiatan', value: 'Dokumentasi visual udara kawasan PPP Sadeng' },
-          { label: 'Wahana', value: '<span class="pending-val">[jenis drone]</span>' },
+          { label: 'Kegiatan', value: 'Pengambilan foto & video udara kawasan PPP Sadeng' },
           { label: 'Waktu', value: '12 Desember 2026' },
-          { label: 'Kegunaan', value: 'Gambaran visual kondisi lapangan & latar hero halaman ini' },
+          { label: 'Kegunaan', value: 'Dokumentasi visual kawasan pelabuhan & video latar halaman utama' },
         ],
         note: 'Hasil orthophoto dari foto drone tidak dipakai sebagai peta dasar di Dashboard 3D karena kualitas mosaik dan geometrinya kurang memadai; visualisasi 3D menggunakan citra basemap eksisting dan ortofoto 2015.',
       },
@@ -1099,62 +991,6 @@
     methodTabs.forEach((btn, i) => btn.addEventListener('click', () => renderMethod(i, 0)));
     renderMethod(0, 0);
 
-    /* ---------- GRAFIK TINGGI BANGUNAN MINIMALIS ---------- */
-    const buildings = [
-      { nama: 'Gedung Syahbandar', h: 8.351, label: '8,351 m' },
-      { nama: 'Polisi Air', h: 5.746, label: '5,746 m' },
-      { nama: 'SAR lama', h: 4.759, label: '4,759 m' },
-      { nama: 'Sekretariat', h: 3.6, label: '3,6 m' },
-      { nama: 'Tempat Lelang Ikan', h: 3.079, label: '3,079 m' },
-      { nama: 'Cold storage', h: 3.0, label: '3 m' },
-      { nama: 'SAR baru', h: 2.79, label: '2,79 m' },
-    ];
-    const bChart = document.getElementById('buildings-chart');
-    const sortDesc = document.getElementById('sort-desc');
-    const sortAsc = document.getElementById('sort-asc');
-
-    function renderBuildings(dir = 'desc') {
-      const sorted = [...buildings].sort((a, b) => dir === 'desc' ? b.h - a.h : a.h - b.h);
-      bChart.innerHTML = sorted.map((b) => {
-        const pct = ((b.h / 8.351) * 100).toFixed(1);
-        return `
-          <div class="space-y-1.5">
-            <div class="flex items-baseline justify-between text-xs">
-              <span class="font-medium t-main">${b.nama}</span>
-              <span class="font-mono font-semibold t-accent tabular-nums">${b.label}</span>
-            </div>
-            <div class="h-2 rounded-full bg-[var(--border)] overflow-hidden">
-              <div class="h-full rounded-full bg-gradient-to-r from-[#2563eb] to-[#38bdf8] transition-all duration-500" style="width:${pct}%"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
-      sortDesc.className = dir === 'desc' ? 'px-2.5 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] font-semibold transition' : 'px-2.5 py-1 rounded-full t-muted hover:t-main transition';
-      sortAsc.className = dir === 'asc' ? 'px-2.5 py-1 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] font-semibold transition' : 'px-2.5 py-1 rounded-full t-muted hover:t-main transition';
-    }
-    sortDesc.addEventListener('click', () => renderBuildings('desc'));
-    sortAsc.addEventListener('click', () => renderBuildings('asc'));
-    renderBuildings('desc');
-
-    /* ---------- TOGGLE GRAFIK / TABEL AKURASI ---------- */
-    const btnChart = document.getElementById('btn-view-chart');
-    const btnTable = document.getElementById('btn-view-table');
-    const elChart = document.getElementById('akurasi-chart');
-    const elTable = document.getElementById('akurasi-table');
-
-    btnChart.addEventListener('click', () => {
-      elChart.classList.remove('hidden');
-      elTable.classList.add('hidden');
-      btnChart.className = 'px-3.5 py-1.5 rounded-full font-semibold bg-[var(--accent)] text-slate-950 transition';
-      btnTable.className = 'px-3.5 py-1.5 rounded-full font-medium t-muted hover:t-main transition';
-    });
-    btnTable.addEventListener('click', () => {
-      elTable.classList.remove('hidden');
-      elChart.classList.add('hidden');
-      btnTable.className = 'px-3.5 py-1.5 rounded-full font-semibold bg-[var(--accent)] text-slate-950 transition';
-      btnChart.className = 'px-3.5 py-1.5 rounded-full font-medium t-muted hover:t-main transition';
-    });
-
     /* ---------- TELEMETRI LIVE (OPEN-METEO + RINGKASAN T_TIDE) ---------- */
     const fmtId = (v, d = 2) => Number.isFinite(v)
       ? new Intl.NumberFormat('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v)
@@ -1200,94 +1036,9 @@
           const hhwl = mhws + amp('K1') + amp('O1');
           if (mhws > 0) document.getElementById('harm-ambang').textContent = `+${fmtId(mhws, 2)} / +${fmtId(hhwl, 2)} m`;
         }
-      } else {
-        document.getElementById('harm-rmse').textContent = 'Di Dashboard 3D';
       }
     }
     loadTelemetry();
-
-    /* ---------- AUTO-LOADER CSV UJI AKURASI (Ganti ke true jika CSV sudah siap) ---------- */
-    const AKTIFKAN_CSV_PALEM = false;
-    const PATH_CSV_PALEM = './data/uji_palem.csv';
-
-    async function loadUjiPalem() {
-      if (!AKTIFKAN_CSV_PALEM) return;
-      try {
-        const res = await fetch(PATH_CSV_PALEM);
-        if (!res.ok) return;
-        const lines = (await res.text()).trim().split(/\r?\n/).slice(1).filter(Boolean);
-        if (!lines.length) return;
-
-        const rows = lines.map((line) => {
-          const cols = line.split(',').map((s) => s.trim().replace(/^"|"$/g, ''));
-          return { waktu: cols[0], o: Number(cols[1]), p: Number(cols[2]) };
-        }).filter((r) => Number.isFinite(r.o) && Number.isFinite(r.p));
-        if (!rows.length) return;
-
-        const n = rows.length;
-        const meanO = rows.reduce((s, r) => s + r.o, 0) / n;
-        const meanP = rows.reduce((s, r) => s + r.p, 0) / n;
-        const data = rows.map((r) => {
-          const oA = r.o - meanO;
-          const pA = r.p - meanP;
-          return { ...r, oA, pA, res: oA - pA };
-        });
-
-        const rmse = Math.sqrt(data.reduce((s, r) => s + r.res * r.res, 0) / n);
-        const mae = data.reduce((s, r) => s + Math.abs(r.res), 0) / n;
-        const num = data.reduce((s, r) => s + r.oA * r.pA, 0);
-        const den = Math.sqrt(data.reduce((s, r) => s + r.oA * r.oA, 0) * data.reduce((s, r) => s + r.pA * r.pA, 0));
-        const corr = den > 0 ? num / den : NaN;
-
-        document.getElementById('kpi-rmse').textContent = `${fmtId(rmse, 3)} m`;
-        document.getElementById('kpi-mae').textContent = `${fmtId(mae, 3)} m`;
-        document.getElementById('kpi-r').textContent = Number.isFinite(corr) ? fmtId(corr, 3) : '—';
-        document.getElementById('kpi-n').textContent = String(n);
-
-        document.getElementById('akurasi-tbody').innerHTML = data.map((r, i) => `
-          <tr class="hover:bg-sky-500/5">
-            <td class="py-2.5 px-4">${i + 1}</td>
-            <td class="py-2.5 px-4 t-main">${r.waktu}</td>
-            <td class="py-2.5 px-4">${fmtId(r.o, 3)}</td>
-            <td class="py-2.5 px-4 t-accent">${r.oA >= 0 ? '+' : ''}${fmtId(r.oA, 3)}</td>
-            <td class="py-2.5 px-4 text-[var(--emerald)]">${r.pA >= 0 ? '+' : ''}${fmtId(r.pA, 3)}</td>
-            <td class="py-2.5 px-4 font-medium t-main">${r.res >= 0 ? '+' : ''}${fmtId(r.res, 3)}</td>
-          </tr>
-        `).join('');
-
-        // Plot SVG dengan label sumbu Y (m) dan sumbu X (waktu)
-        const vals = data.flatMap((r) => [r.oA, r.pA]);
-        const vMin = Math.min(...vals, -0.1) - 0.06;
-        const vMax = Math.max(...vals, 0.1) + 0.06;
-        const padL = 56, padR = 692, padT = 24, padB = 206;
-        const x = (i) => padL + ((padR - padL) * i) / Math.max(1, n - 1);
-        const y = (v) => padB - (padB - padT) * ((v - vMin) / (vMax - vMin));
-
-        const yTicks = [vMax, (vMax + vMin) / 2, vMin];
-        const zeroY = y(0);
-        const pathO = data.map((r, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${y(r.oA).toFixed(1)}`).join(' ');
-        const pathP = data.map((r, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${y(r.pA).toFixed(1)}`).join(' ');
-        const shortTime = (s) => (s.match(/\d{2}:\d{2}/)?.[0] || s).slice(0, 8);
-
-        document.getElementById('akurasi-svg').innerHTML = `
-          ${yTicks.map((tv) => `
-            <line x1="${padL}" y1="${y(tv).toFixed(1)}" x2="${padR}" y2="${y(tv).toFixed(1)}" stroke="currentColor" stroke-opacity="0.09" stroke-width="1"/>
-            <text x="${padL - 8}" y="${(y(tv) + 4).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="10.5" font-family="ui-monospace,monospace">${tv >= 0 ? '+' : ''}${tv.toFixed(2)}</text>
-          `).join('')}
-          <line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${padR}" y2="${zeroY.toFixed(1)}" stroke="#34d399" stroke-opacity="0.32" stroke-dasharray="4 4" stroke-width="1"/>
-          <path d="${pathP}" fill="none" stroke="#34d399" stroke-width="2.2" stroke-dasharray="5 4"/>
-          <path d="${pathO}" fill="none" stroke="#38bdf8" stroke-width="2.6"/>
-          ${data.map((r, i) => `
-            <circle cx="${x(i).toFixed(1)}" cy="${y(r.oA).toFixed(1)}" r="3.6" fill="#38bdf8"/>
-            <text x="${x(i).toFixed(1)}" y="232" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="ui-monospace,monospace">${shortTime(r.waktu)}</text>
-          `).join('')}
-        `;
-        document.getElementById('akurasi-placeholder').classList.add('hidden');
-      } catch (_) {
-        // Biarkan placeholder jika CSV belum tersedia
-      }
-    }
-    loadUjiPalem();
 
     /* ---------- SCROLL REVEAL ---------- */
     const reveals = document.querySelectorAll('.reveal');

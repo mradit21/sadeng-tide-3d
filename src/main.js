@@ -793,8 +793,8 @@ setInterval(perbaruiJamHeader, 1000);
 // ======================================================
 // 3. VIEWER CESIUM
 // ======================================================
-// true = lebih lancar; false = tampilan kualitas penuh
-const MODE_RINGAN = false;
+// Mode ringan mengurangi beban GPU tanpa menghapus layer atau fitur.
+const MODE_RINGAN = true;
 document.body.classList.toggle('mode-ringan', MODE_RINGAN);
 
 const viewer = new Viewer('cesiumContainer', {
@@ -808,8 +808,15 @@ const viewer = new Viewer('cesiumContainer', {
   homeButton: false,
   infoBox: false,
   selectionIndicator: false,
-  msaaSamples: MODE_RINGAN ? 1 : 4,
+  msaaSamples: 1,
+  requestRenderMode: true,
+  maximumRenderTimeChange: Infinity,
 });
+
+// Render hanya saat ada perubahan; animasi hujan meminta render secara terjadwal.
+viewer.scene.requestRenderMode = true;
+viewer.scene.maximumRenderTimeChange = Infinity;
+viewer.scene.globe.maximumScreenSpaceError = 2.5;
 
 // ---- HUD atas (FPS) & bawah (kamera) ----
 const hud = {
@@ -823,8 +830,9 @@ const hud = {
 };
 let frameCount = 0;
 let lastFpsTime = performance.now();
+let lastHudTime = 0;
 
-if (MODE_RINGAN) viewer.resolutionScale = 0.75; // naikkan ke 1 jika terlalu buram
+if (MODE_RINGAN) viewer.resolutionScale = 0.85; // 0.85 lebih ringan, tetap cukup tajam
 
 viewer.scene.postRender.addEventListener(() => {
   frameCount += 1;
@@ -839,10 +847,13 @@ viewer.scene.postRender.addEventListener(() => {
     lastFpsTime = now;
   }
 
-  const cam = viewer.camera;
-  tulis(hud.heading, `${Math.round(CesiumMath.toDegrees(cam.heading))}°`);
-  tulis(hud.pitch, `${Math.round(CesiumMath.toDegrees(cam.pitch))}°`);
-  if (cam.positionCartographic) tulis(hud.height, `${cam.positionCartographic.height.toFixed(1)} m`);
+  if (now - lastHudTime >= 250) {
+    const cam = viewer.camera;
+    tulis(hud.heading, `${Math.round(CesiumMath.toDegrees(cam.heading))}°`);
+    tulis(hud.pitch, `${Math.round(CesiumMath.toDegrees(cam.pitch))}°`);
+    if (cam.positionCartographic) tulis(hud.height, `${cam.positionCartographic.height.toFixed(1)} m`);
+    lastHudTime = now;
+  }
 });
 
 // ======================================================
@@ -1360,6 +1371,7 @@ const tahapCuaca = viewer.scene.postProcessStages.add(new PostProcessStage({
   },
 }));
 tahapCuaca.enabled = false;
+let timerAnimasiHujan = null;
 
 function hitungIntensitasHujan({ hujanMm = 0, kodeCuaca = null } = {}) {
   let dariKode = 0;
@@ -1380,6 +1392,12 @@ function terapkanHujan() {
   const awan = mode === 'mati' ? 0 : manual ? 0.6 : cuacaHujan.awan / 100;
   terangScene = mode === 'mati' ? 1 : 1 - 0.25 * awan - 0.15 * intensitasHujan;
   tahapCuaca.enabled = terangScene < 0.99 || intensitasHujan > 0;
+  if (intensitasHujan > 0 && timerAnimasiHujan === null) {
+    timerAnimasiHujan = setInterval(() => viewer.scene.requestRender(), 1000 / 30);
+  } else if (intensitasHujan <= 0 && timerAnimasiHujan !== null) {
+    clearInterval(timerAnimasiHujan);
+    timerAnimasiHujan = null;
+  }
 
   isi('#hujanStatus', !manual
     ? (intensitasHujan > 0
@@ -1458,10 +1476,12 @@ async function loadOrthophoto() {
 
     toggle.addEventListener('change', () => {
       orthoLayer.show = toggle.checked;
+      viewer.scene.requestRender();
       isi('#orthoStatus', toggle.checked ? 'Orthophoto Sadeng aktif.' : 'Orthophoto disembunyikan.');
     });
     opacity.addEventListener('input', () => {
       orthoLayer.alpha = Number(opacity.value);
+      viewer.scene.requestRender();
       isi('#orthoVal', Number(opacity.value).toFixed(2));
     });
 
@@ -2111,9 +2131,10 @@ terrainRadios.forEach((radio) => {
 
 sinkronkanTerrainDanTurunan(DEFAULT_TERRAIN_KEY);
 loadOrthophoto();
-loadContoursJson();
-saatSenggang(loadRoads);
-loadSurveyObjects();
+// Layer tambahan dimuat bergiliran agar tidak berebut CPU saat dashboard dibuka.
+saatSenggang(() => loadContoursJson().then(() => {
+  saatSenggang(() => loadSurveyObjects().then(() => saatSenggang(loadRoads)));
+}));
 
 // ======================================================
 // 9b. PENGATURAN ACUAN TINGGI AIR
