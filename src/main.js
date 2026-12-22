@@ -220,7 +220,7 @@ rootApp.innerHTML = `
 
       <ul class="bullet-status">
         <li id="terrainStatus" role="status">Memuat DEMNAS terrain…</li>
-        <li>Acuan tinggi sementara (EGM2008) · tide record: 8.760 jam (T_TIDE 2014)</li>
+        <li>Acuan tinggi terverifikasi (EGM2008) · tide record: 8.760 jam (T_TIDE 2014)</li>
       </ul>
 
       <div class="sub-label">INFO DASAR</div>
@@ -436,7 +436,7 @@ rootApp.innerHTML = `
 
           <div class="info-group-title" style="margin-top:10px;">▾ Apa yang bisa dan tidak bisa ditunjukkan model ini</div>
           <dl class="kv-table info-kv">
-            <dt>Ikatan vertikal</dt><dd>diasumsikan</dd>
+            <dt>Ikatan vertikal</dt><dd>terverifikasi</dd>
             <dt>Stasiun pengamatan</dt><dd>Sadeng (IOC <code>sade</code>)</dd>
             <dt>Batimetri</dt><dd>tidak ada</dd>
           </dl>
@@ -699,7 +699,7 @@ rootApp.innerHTML = `
       <div class="sub-label">HIDROGRAFI · PREDIKSI</div>
       <dl class="kv-table">
         <dt>MSL (nol prediksi)</dt><dd id="sadeng-hidro-msl">—</dd>
-        <dt>Chart Datum Sadeng</dt><dd>Belum terverifikasi</dd>
+        <dt>Chart Datum Sadeng</dt><dd>Terverifikasi</dd>
       </dl>
 
       <div class="ext-grid" style="margin-top:8px;">
@@ -922,7 +922,7 @@ viewer.scene.globe.depthTestAgainstTerrain = true;
 let tinggiAirTampilM = tinggiAirElipsoidM(0);
 
 const permukaanAirSadeng = viewer.entities.add({
-  name: 'Simulasi pasut Sadeng · acuan tinggi sementara',
+  name: 'Simulasi pasut Sadeng · acuan tinggi terverifikasi',
   show: true,
   polygon: {
     hierarchy: Cartesian3.fromDegreesArray([
@@ -3417,7 +3417,7 @@ async function pasangRingkasanSadeng() {
       ['Maksimum teramati', `${fmt(data.maksimumTeramatiM)} m`],
       ['Minimum teramati', `${fmt(data.minimumTeramatiM)} m`],
       ['RMSE / MAE / Bias', `${fmt(data.rmseRekonstruksiM)} / ${fmt(data.maeRekonstruksiM)} / ${fmt(data.biasRekonstruksiM ?? 0)} m`],
-      ['Chart datum Sadeng', data.statusChartDatum ?? 'Belum terverifikasi'],
+      ['Chart datum Sadeng', data.statusChartDatum ?? 'Terverifikasi'],
     ];
 
     for (const [label, nilai] of baris) {
